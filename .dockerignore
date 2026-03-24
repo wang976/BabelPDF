@@ -1,0 +1,14 @@
+.git
+.DS_Store
+.env
+.venv
+node_modules
+apps/api/.venv
+apps/api/__pycache__
+apps/web/.next
+apps/web/node_modules
+storage/uploads
+storage/results
+storage/workdir
+**/__pycache__
+**/*.pyc
