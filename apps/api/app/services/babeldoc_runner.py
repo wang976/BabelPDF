@@ -4,6 +4,7 @@ import asyncio
 import logging
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import JobStatus
 from app.models import ProviderCredential
 from app.models import TranslationJob
@@ -57,8 +58,10 @@ async def run_babeldoc_job(db: Session, job: TranslationJob, credential: Provide
     provider = get_provider_definition(credential.provider_key)
     job.status = JobStatus.running.value
     job.started_at = utcnow()
+    job.finished_at = None
     job.current_stage = "正在创建任务"
     job.current_message = "正在初始化翻译器"
+    job.error_message = None
     job.progress_percent = 2
     append_job_event(
         db,
@@ -84,7 +87,20 @@ async def run_babeldoc_job(db: Session, job: TranslationJob, credential: Provide
         api_key=api_key,
         send_dashscope_header=provider.send_dashscope_header,
     )
-    set_translate_rate_limiter(4)
+    translate_rate_limit_qps = max(1, settings.translate_rate_limit_qps)
+    translate_pool_max_workers = max(1, settings.translate_pool_max_workers)
+    translate_term_pool_max_workers = max(1, settings.translate_term_pool_max_workers)
+    translate_report_interval = max(0.05, settings.translate_report_interval)
+
+    logger.info(
+        "Starting job %s with qps=%s pool_max_workers=%s term_pool_max_workers=%s",
+        job.id,
+        translate_rate_limit_qps,
+        translate_pool_max_workers,
+        translate_term_pool_max_workers,
+    )
+
+    set_translate_rate_limiter(translate_rate_limit_qps)
 
     config = TranslationConfig(
         input_file=job.upload.stored_path,
@@ -99,7 +115,10 @@ async def run_babeldoc_job(db: Session, job: TranslationJob, credential: Provide
         no_dual=job.no_dual,
         auto_extract_glossary=job.auto_extract_glossary,
         only_include_translated_page=job.only_include_translated_page,
-        report_interval=0.2,
+        qps=translate_rate_limit_qps,
+        pool_max_workers=translate_pool_max_workers,
+        term_pool_max_workers=translate_term_pool_max_workers,
+        report_interval=translate_report_interval,
     )
 
     async for event in async_translate(config):
@@ -137,6 +156,7 @@ async def run_babeldoc_job(db: Session, job: TranslationJob, credential: Provide
             job.progress_percent = 100
             job.current_stage = "翻译完成"
             job.current_message = "PDF 已输出"
+            job.error_message = None
             job.finished_at = utcnow()
             append_job_event(
                 db,

@@ -177,3 +177,14 @@ docker compose up -d
   - 服务商第一版统一走 OpenAI-compatible 抽象，不做 Gemini 官方原生直连。
   - 默认只开放 80/443 公网端口；如果你没有现成反向代理，需要在安全组放行这两个端口。
   - 存储使用服务器本地磁盘；如果以后要迁移到 OSS/S3，需要把文件存储层抽象为 StorageAdapter。
+
+提速:
+• 可以，已经做了提速，并且已经部署到运行环境。
+
+  - 单任务并发不再锁死在 1，现在运行态是 QPS=8、翻译线程=4、术语线程=2。apps/api/app/config.py apps/api/app/services/babeldoc_runner.py
+  - BabelDOC 的模型、字体、翻译缓存改成了 Docker 持久卷，避免以后重启 api/worker 后又重新下载一轮资源。docker-compose.yml
+  - worker 继续保持 solo 池，避免之前 95% 输出 PDF 时的子进程报错。
+
+  我已经确认新运行态生效：task_mode=celery，translate_rate_limit_qps=8，translate_pool_max_workers=4，translate_term_pool_max_workers=2，并且把刚才导出的 333M
+  BabelDOC 缓存回灌进了持久卷。你下一次翻译不会再经历模型/字体冷启动，而且正文翻译会并发执行，实际提速幅度取决于 DeepSeek 的响应和限流，但同类 PDF 通常会明显更
+  快。

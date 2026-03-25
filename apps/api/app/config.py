@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     storage_root: Path = Path("/app/storage")
     babeldoc_path: Path = Path("/app/BabelDOC")
     max_upload_mb: int = 100
+    translate_rate_limit_qps: int = 8
+    translate_pool_max_workers: int = 4
+    translate_term_pool_max_workers: int = 2
+    translate_report_interval: float = 0.1
 
     model_config = SettingsConfigDict(
         env_file=".env",

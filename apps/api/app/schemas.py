@@ -51,6 +51,7 @@ class ProviderCredentialCreate(BaseModel):
     base_url: str = Field(min_length=1, max_length=255)
     model: str = Field(min_length=1, max_length=255)
     api_key: str = Field(min_length=1, max_length=512)
+    enabled: bool = True
     is_default: bool = False
 
 
@@ -59,6 +60,7 @@ class ProviderCredentialUpdate(BaseModel):
     base_url: str = Field(min_length=1, max_length=255)
     model: str = Field(min_length=1, max_length=255)
     api_key: str | None = Field(default=None, max_length=512)
+    enabled: bool = True
     is_default: bool = False
 
 
@@ -69,7 +71,11 @@ class ProviderCredentialResponse(BaseModel):
     base_url: str
     model: str
     api_key_masked: str
+    enabled: bool
     is_default: bool
+    last_test_status: str
+    last_test_message: str | None = None
+    last_tested_at: datetime | None = None
     extra_config: dict[str, Any]
     created_at: datetime
     updated_at: datetime

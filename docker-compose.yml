@@ -21,6 +21,19 @@ services:
     volumes:
       - redis_data:/data
 
+  proxy-bridge:
+    image: python:3.12-slim
+    restart: unless-stopped
+    network_mode: host
+    command: ["python", "/proxy_bridge.py"]
+    environment:
+      PROXY_BRIDGE_LISTEN_HOST: 0.0.0.0
+      PROXY_BRIDGE_LISTEN_PORT: ${CONTAINER_PROXY_BRIDGE_PORT:-17890}
+      PROXY_BRIDGE_TARGET_HOST: 127.0.0.1
+      PROXY_BRIDGE_TARGET_PORT: ${HOST_PROXY_PORT:-7890}
+    volumes:
+      - ./infra/proxy_bridge.py:/proxy_bridge.py:ro
+
   api:
     build:
       context: .
@@ -34,22 +47,38 @@ services:
     restart: unless-stopped
     command: ["/app/apps/api/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     working_dir: /app/apps/api
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://babeldoc:change-me@postgres:5432/babeldoc_web}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      TASK_MODE: ${TASK_MODE:-celery}
+      TRANSLATE_RATE_LIMIT_QPS: ${TRANSLATE_RATE_LIMIT_QPS:-8}
+      TRANSLATE_POOL_MAX_WORKERS: ${TRANSLATE_POOL_MAX_WORKERS:-4}
+      TRANSLATE_TERM_POOL_MAX_WORKERS: ${TRANSLATE_TERM_POOL_MAX_WORKERS:-2}
+      TRANSLATE_REPORT_INTERVAL: ${TRANSLATE_REPORT_INTERVAL:-0.1}
       SECRET_KEY: ${SECRET_KEY:-change-this-secret-key-to-at-least-32-bytes}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       STORAGE_ROOT: /app/storage
       BABELDOC_PATH: /app/BabelDOC
+      HTTP_PROXY: ${CONTAINER_HTTP_PROXY:-}
+      HTTPS_PROXY: ${CONTAINER_HTTPS_PROXY:-}
+      http_proxy: ${CONTAINER_HTTP_PROXY:-}
+      https_proxy: ${CONTAINER_HTTPS_PROXY:-}
+      NO_PROXY: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,postgres,redis,api,web,host.docker.internal}
+      no_proxy: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,postgres,redis,api,web,host.docker.internal}
     volumes:
       - ./storage:/app/storage
       - ./BabelDOC:/app/BabelDOC
+      - babeldoc_cache:/root/.cache/babeldoc
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_started
+      proxy-bridge:
         condition: service_started
 
   worker:
@@ -63,22 +92,38 @@ services:
         http_proxy: ${DOCKER_BUILD_HTTP_PROXY:-}
         https_proxy: ${DOCKER_BUILD_HTTPS_PROXY:-}
     restart: unless-stopped
-    command: ["/app/apps/api/.venv/bin/celery", "-A", "app.celery_app:celery_app", "worker", "--loglevel=info", "--concurrency=1"]
+    command: ["/app/apps/api/.venv/bin/celery", "-A", "app.celery_app:celery_app", "worker", "--pool=solo", "--loglevel=info", "--concurrency=1"]
     working_dir: /app/apps/api
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://babeldoc:change-me@postgres:5432/babeldoc_web}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      TASK_MODE: ${TASK_MODE:-celery}
+      TRANSLATE_RATE_LIMIT_QPS: ${TRANSLATE_RATE_LIMIT_QPS:-8}
+      TRANSLATE_POOL_MAX_WORKERS: ${TRANSLATE_POOL_MAX_WORKERS:-4}
+      TRANSLATE_TERM_POOL_MAX_WORKERS: ${TRANSLATE_TERM_POOL_MAX_WORKERS:-2}
+      TRANSLATE_REPORT_INTERVAL: ${TRANSLATE_REPORT_INTERVAL:-0.1}
       SECRET_KEY: ${SECRET_KEY:-change-this-secret-key-to-at-least-32-bytes}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       STORAGE_ROOT: /app/storage
       BABELDOC_PATH: /app/BabelDOC
+      HTTP_PROXY: ${CONTAINER_HTTP_PROXY:-}
+      HTTPS_PROXY: ${CONTAINER_HTTPS_PROXY:-}
+      http_proxy: ${CONTAINER_HTTP_PROXY:-}
+      https_proxy: ${CONTAINER_HTTPS_PROXY:-}
+      NO_PROXY: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,postgres,redis,api,web,host.docker.internal}
+      no_proxy: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,postgres,redis,api,web,host.docker.internal}
     volumes:
       - ./storage:/app/storage
       - ./BabelDOC:/app/BabelDOC
+      - babeldoc_cache:/root/.cache/babeldoc
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_started
+      proxy-bridge:
         condition: service_started
 
   web:
@@ -108,3 +153,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  babeldoc_cache:

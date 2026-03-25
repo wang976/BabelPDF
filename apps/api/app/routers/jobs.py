@@ -27,15 +27,20 @@ from app.models import TranslationJob
 from app.models import UploadAsset
 from app.models import User
 from app.providers import TARGET_LANGUAGES
+from app.providers import get_provider_definition
 from app.schemas import BatchDeleteRequest
 from app.schemas import JobCreateRequest
 from app.schemas import JobListResponse
 from app.schemas import JobResponse
 from app.schemas import MessageResponse
+from app.security import decrypt_api_key
 from app.services.job_events import append_job_event
 from app.services.job_events import list_events_after
 from app.services.job_events import serialize_event
 from app.services.babeldoc_runner import run_job_sync
+from app.services.provider_credentials import read_provider_state
+from app.services.provider_credentials import record_provider_test_result
+from app.services.provider_credentials import test_provider_connection
 from app.services.storage import delete_path_if_exists
 
 
@@ -123,6 +128,24 @@ def create_job(
     )
     if not credential:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="服务商配置不存在")
+    credential_state = read_provider_state(credential.extra_config)
+    if not credential_state.enabled:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="所选翻译服务已关闭，请前往个人中心开启后再试")
+
+    effective_model = payload.model_override or credential.model
+    provider = get_provider_definition(credential.provider_key)
+    success, test_message = test_provider_connection(
+        base_url=credential.base_url,
+        model=effective_model,
+        api_key=decrypt_api_key(credential.api_key_encrypted),
+        send_dashscope_header=provider.send_dashscope_header,
+    )
+    if effective_model == credential.model:
+        record_provider_test_result(credential, success=success, message=test_message)
+        db.flush()
+    if not success:
+        db.commit()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=test_message)
 
     no_mono = payload.output_mode == "dual_only"
     no_dual = payload.output_mode == "mono_only"
@@ -135,7 +158,7 @@ def create_job(
         status=JobStatus.queued.value,
         provider_key=credential.provider_key,
         provider_label=credential.label,
-        model_name=payload.model_override or credential.model,
+        model_name=effective_model,
         target_language=payload.target_language,
         page_range=payload.page_range,
         output_mode=payload.output_mode,

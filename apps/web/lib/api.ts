@@ -25,7 +25,12 @@ export type ProviderCredential = {
   base_url: string;
   model: string;
   api_key_masked: string;
+  enabled: boolean;
   is_default: boolean;
+  last_test_status: string;
+  last_test_message?: string | null;
+  last_tested_at?: string | null;
+  extra_config: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 };

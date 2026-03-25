@@ -17,6 +17,7 @@ export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [providerCount, setProviderCount] = useState(0);
+  const [verifiedProviderCount, setVerifiedProviderCount] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -30,7 +31,10 @@ export default function HomePage() {
       ]);
       setUser(me);
       setJobs(jobsResponse.items);
-      setProviderCount(providers.length);
+      setProviderCount(providers.filter((item) => item.enabled).length);
+      setVerifiedProviderCount(
+        providers.filter((item) => item.enabled && item.last_test_status === "success").length
+      );
       setError("");
     } catch {
       router.push("/login");
@@ -111,7 +115,7 @@ export default function HomePage() {
               <div className="eyebrow">BabelDOC Translator</div>
               <h1 className="headline">上传论文或 PDF，直接进入选择翻译服务页面</h1>
               <p className="subcopy">
-                支持上传后选择服务商、模型、目标语言和输出模式。任务状态会实时推送到结果页。
+                支持上传后选择翻译服务、目标语言和输出模式，模型会直接沿用该服务在个人中心的配置。任务状态会实时推送到结果页。
               </p>
               <div className="stack-row" style={{ justifyContent: "center", marginTop: 24 }}>
                 <label className="primary-button">
@@ -138,7 +142,7 @@ export default function HomePage() {
             <div className="eyebrow">概览</div>
             <h2 style={{ fontSize: 34, margin: "10px 0 6px" }}>站点中心控制台</h2>
             <p className="subcopy">
-              个人中心维护 API Key 和模型，首页处理上传和历史任务，结果页提供双语 / 仅译文 PDF 下载。
+              个人中心维护 API Key、Base URL 和模型，首页处理上传和历史任务，结果页提供双语 / 仅译文 PDF 下载。
             </p>
             <div className="stat-card-grid">
               <div className="stat-card">
@@ -151,18 +155,22 @@ export default function HomePage() {
               </div>
               <div className="stat-card">
                 <strong>{providerCount}</strong>
-                <span className="muted">服务配置</span>
+                <span className="muted">已启用服务</span>
               </div>
             </div>
             <div className="form-card" style={{ marginTop: 24 }}>
               <div className="section-header">
                 <strong>开始前检查</strong>
-                <span className="soft-chip">{providerCount ? "验证通过" : "待配置"}</span>
+                <span className="soft-chip">
+                  {verifiedProviderCount ? "验证通过" : providerCount ? "待测试" : "待配置"}
+                </span>
               </div>
               <p className="subcopy" style={{ marginTop: 12 }}>
-                {providerCount
-                  ? "你已经配置了可用翻译服务，可以直接上传 PDF。"
-                  : "请先在个人中心配置至少一个服务商 API Key 和模型。"}
+                {verifiedProviderCount
+                  ? "你已经有测试通过的启用服务，可以直接上传 PDF。"
+                  : providerCount
+                    ? "你已经启用了翻译服务，但建议先到个人中心点击“点此测试服务”完成校验。"
+                    : "请先在个人中心启用至少一个服务商并保存 API Key、Base URL 与模型。"}
               </p>
             </div>
           </div>
