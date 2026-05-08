@@ -27,62 +27,64 @@ export function HistoryTable({
   }
 
   return (
-    <table className="history-table">
-      <thead>
-        <tr>
-          <th />
-          <th>文档名称</th>
-          <th>创建时间</th>
-          <th>翻译页数</th>
-          <th>翻译服务</th>
-          <th>额度使用</th>
-          <th>状态</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        {jobs.map((job) => (
-          <tr key={job.id}>
-            <td>
-              <input
-                type="checkbox"
-                checked={selectedIds.includes(job.id)}
-                onChange={() => onToggle(job.id)}
-              />
-            </td>
-            <td>{job.upload_name}</td>
-            <td>{formatDate(job.created_at)}</td>
-            <td>{job.page_count}</td>
-            <td>{job.provider_label}</td>
-            <td>{formatUsage(job)}</td>
-            <td>
-              <span className={statusClass(job.status)}>{statusLabel(job.status)}</span>
-            </td>
-            <td>
-              <div className="actions-row">
-                <Link href={`/jobs/${job.id}`} className="soft-chip">
-                  查看
-                </Link>
-                {job.dual_pdf_ready ? (
-                  <a href={apiUrl(`/jobs/${job.id}/download/dual`)} className="soft-chip">
-                    双语
-                  </a>
-                ) : null}
-                {job.mono_pdf_ready ? (
-                  <a href={apiUrl(`/jobs/${job.id}/download/mono`)} className="soft-chip">
-                    仅译文
-                  </a>
-                ) : null}
-                {job.status !== "running" ? (
-                  <button className="danger-button" onClick={() => onDelete(job.id)}>
-                    删除
-                  </button>
-                ) : null}
-              </div>
-            </td>
+    <div className="history-table-wrap">
+      <table className="history-table">
+        <thead>
+          <tr>
+            <th className="checkbox-cell" />
+            <th>文档名称</th>
+            <th>创建时间</th>
+            <th>翻译页数</th>
+            <th>翻译服务</th>
+            <th>额度使用</th>
+            <th>状态</th>
+            <th>操作</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {jobs.map((job) => (
+            <tr key={job.id}>
+              <td className="checkbox-cell">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(job.id)}
+                  onChange={() => onToggle(job.id)}
+                />
+              </td>
+              <td>{job.upload_name}</td>
+              <td>{formatDate(job.created_at)}</td>
+              <td>{job.page_count}</td>
+              <td>{job.provider_label}</td>
+              <td>{formatUsage(job)}</td>
+              <td>
+                <span className={statusClass(job.status)}>{statusLabel(job.status)}</span>
+              </td>
+              <td>
+                <div className="actions-row">
+                  <Link href={`/jobs/${job.id}`} className="soft-chip">
+                    查看
+                  </Link>
+                  {job.dual_pdf_ready ? (
+                    <a href={apiUrl(`/jobs/${job.id}/download/dual`)} className="soft-chip">
+                      双语
+                    </a>
+                  ) : null}
+                  {job.mono_pdf_ready ? (
+                    <a href={apiUrl(`/jobs/${job.id}/download/mono`)} className="soft-chip">
+                      仅译文
+                    </a>
+                  ) : null}
+                  {job.status !== "running" ? (
+                    <button className="soft-chip" onClick={() => onDelete(job.id)}>
+                      删除
+                    </button>
+                  ) : null}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

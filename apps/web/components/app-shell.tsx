@@ -7,16 +7,37 @@ type AppShellProps = {
   children: ReactNode;
   title?: string;
   actions?: ReactNode;
+  showNav?: boolean;
+  center?: ReactNode;
 };
 
-export function AppShell({ children, title = "沉浸式翻译", actions }: AppShellProps) {
+export function AppShell({
+  children,
+  title = "沉浸式翻译",
+  actions,
+  showNav = true,
+  center
+}: AppShellProps) {
   return (
     <div className="page-shell">
       <header className="topbar">
-        <Link href="/" className="brand">
-          <span className="brand-mark">译</span>
-          <span>{title}</span>
-        </Link>
+        <div className="topbar-left">
+          <Link href="/" className="brand" aria-label="返回首页">
+            <span className="brand-mark">
+              <span>A</span>
+            </span>
+            <span>{title}</span>
+          </Link>
+          {showNav ? (
+            <nav className="topnav" aria-label="主导航">
+              <button type="button">产品</button>
+              <button type="button">价格</button>
+              <button type="button">下载</button>
+              <button type="button">资源</button>
+            </nav>
+          ) : null}
+        </div>
+        {center ? <div className="topbar-center">{center}</div> : null}
         <div className="topbar-actions">{actions}</div>
       </header>
       {children}

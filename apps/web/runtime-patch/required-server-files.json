@@ -100,7 +100,7 @@
         "transform": "lodash/{{member}}"
       }
     },
-    "outputFileTracingRoot": "/app",
+    "outputFileTracingRoot": "/home/wangb/developer/vibe_coding",
     "experimental": {
       "useSkewCookie": false,
       "cacheLife": {
@@ -205,7 +205,7 @@
       "devtoolSegmentExplorer": true,
       "browserDebugInfoInTerminal": false,
       "optimizeRouterScrolling": false,
-      "middlewareClientMaxBodySize": 10485760,
+      "middlewareClientMaxBodySize": 104857600,
       "optimizePackageImports": [
         "lucide-react",
         "date-fns",
@@ -290,7 +290,7 @@
     "bundlePagesRouterDependencies": false,
     "configFileName": "next.config.mjs",
     "turbopack": {
-      "root": "/app"
+      "root": "/home/wangb/developer/vibe_coding"
     },
     "_originalRewrites": {
       "beforeFiles": [],
@@ -303,7 +303,7 @@
       "fallback": []
     }
   },
-  "appDir": "/app/apps/web",
+  "appDir": "/home/wangb/developer/vibe_coding/apps/web",
   "relativeAppDir": "apps/web",
   "files": [
     ".next/routes-manifest.json",

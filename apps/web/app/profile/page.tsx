@@ -31,9 +31,19 @@ type ProviderDraft = {
 
 const profileNavItems = [
   { label: "基本设置", sectionId: "basic-settings" },
-  { label: "翻译服务", sectionId: "provider-settings" },
-  { label: "任务记录", href: "/" }
+  { label: "翻译服务", sectionId: "provider-settings" }
 ];
+
+const providerIconLabels: Record<string, string> = {
+  openai: "AI",
+  gemini: "G",
+  kimi: "K",
+  deepseek: "D",
+  qwen: "Q",
+  doubao: "豆",
+  glm: "GLM",
+  custom: "+"
+};
 
 function buildProviderDraft(
   provider: ProviderDefinition,
@@ -79,11 +89,20 @@ function testStatusClass(status: string): string {
   }
 }
 
+function ProviderIcon({ provider }: { provider: ProviderDefinition }) {
+  return (
+    <span className="provider-icon" aria-hidden="true">
+      {providerIconLabels[provider.key] || provider.label.slice(0, 2)}
+    </span>
+  );
+}
+
 export default function ProfilePage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [catalog, setCatalog] = useState<ProviderDefinition[]>([]);
   const [drafts, setDrafts] = useState<Record<string, ProviderDraft>>({});
+  const [customModelKeys, setCustomModelKeys] = useState<Record<string, boolean>>({});
   const [selectedProviderKey, setSelectedProviderKey] = useState("");
   const [activeNav, setActiveNav] = useState("basic-settings");
   const [message, setMessage] = useState("");
@@ -116,10 +135,10 @@ export default function ProfilePage() {
   );
 
   const selectedDraft = selectedProvider ? drafts[selectedProvider.key] : null;
-  const enabledCount = Object.values(drafts).filter((item) => item.exists && item.enabled).length;
-  const verifiedCount = Object.values(drafts).filter(
-    (item) => item.exists && item.enabled && item.last_test_status === "success"
-  ).length;
+  const useCustomModel =
+    Boolean(selectedProvider && selectedDraft) &&
+    (customModelKeys[selectedProviderKey] ??
+      !selectedProvider!.suggested_models.includes(selectedDraft!.model));
 
   function hydrateProviderState(
     catalogItems: ProviderDefinition[],
@@ -127,10 +146,15 @@ export default function ProfilePage() {
     preferredKey?: string
   ) {
     const nextDrafts: Record<string, ProviderDraft> = {};
+    const nextCustomModelKeys: Record<string, boolean> = {};
 
     for (const provider of catalogItems) {
       const credential = credentialItems.find((item) => item.provider_key === provider.key);
-      nextDrafts[provider.key] = buildProviderDraft(provider, credential);
+      const draft = buildProviderDraft(provider, credential);
+      nextDrafts[provider.key] = draft;
+      nextCustomModelKeys[provider.key] = Boolean(
+        draft.model && !provider.suggested_models.includes(draft.model)
+      );
     }
 
     const fallbackKey =
@@ -142,6 +166,7 @@ export default function ProfilePage() {
 
     setCatalog(catalogItems);
     setDrafts(nextDrafts);
+    setCustomModelKeys(nextCustomModelKeys);
     setSelectedProviderKey(nextDrafts[fallbackKey] ? fallbackKey : catalogItems[0]?.key || "");
   }
 
@@ -304,16 +329,21 @@ export default function ProfilePage() {
 
   function handleNavClick(sectionId: string) {
     setActiveNav(sectionId);
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function selectProvider(providerKey: string) {
+    setSelectedProviderKey(providerKey);
+    setMessage("");
+    setError("");
   }
 
   return (
     <AppShell
+      showNav={false}
       actions={
         <>
-          <span className="top-pill">{user?.display_name || "个人中心"}</span>
-          <button className="secondary-button" onClick={() => router.push("/")}>
-            返回首页
+          <button className="top-pill" onClick={() => router.push("/")}>
+            翻译文档
           </button>
           <button className="ghost-link" onClick={logout}>
             退出
@@ -321,210 +351,236 @@ export default function ProfilePage() {
         </>
       }
     >
-      <section className="panel">
-        <div className="panel-inner settings-shell">
-          <aside className="settings-nav">
-            <div className="settings-nav-title">个人中心</div>
-            {profileNavItems.map((item) =>
-              item.href ? (
-                <button
-                  key={item.label}
-                  className="settings-nav-item"
-                  onClick={() => router.push(item.href)}
-                >
-                  {item.label}
-                </button>
-              ) : (
-                <button
-                  key={item.label}
-                  className={`settings-nav-item${item.sectionId === activeNav ? " active" : ""}`}
-                  onClick={() => handleNavClick(item.sectionId!)}
-                >
-                  {item.label}
-                </button>
-              )
-            )}
-          </aside>
+      <main className="settings-layout">
+        <aside className="settings-nav" aria-label="个人中心导航">
+          {profileNavItems.map((item) => (
+            <button
+              key={item.sectionId}
+              className={`settings-nav-item${item.sectionId === activeNav ? " active" : ""}`}
+              onClick={() => handleNavClick(item.sectionId)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </aside>
 
-          <div className="settings-content">
+        <div className="settings-content">
+          {activeNav === "basic-settings" ? (
             <section id="basic-settings" className="settings-section">
-              <div className="settings-header">
-                <div>
-                  <div className="eyebrow">基本设置</div>
-                  <h1 className="settings-title">个人中心与翻译服务管理</h1>
-                  <p className="subcopy">
-                    个人中心改为左侧导航 + 右侧设置面板。翻译服务支持列表开关、单项保存和单独测试，
-                    即使测试失败也可以先保存，创建 PDF 任务前会再次校验。
-                  </p>
+              <div className="section-header">
+                <h1 className="settings-title">基本设置</h1>
+                <div className="actions-row">
+                  <button type="button" className="link-button">清除缓存</button>
+                  <button type="button" className="link-button">重置设置</button>
                 </div>
               </div>
-
+              <h2 className="settings-subtitle" style={{ marginBottom: 24 }}>当前账户</h2>
               <div className="account-card">
                 <div>
                   <div className="account-email">{user?.email || "正在加载账户信息"}</div>
-                  <div className="muted" style={{ marginTop: 8 }}>
-                    注册时间：{formatDate(user?.created_at)}
-                  </div>
+                  <div className="account-meta">当前套餐：免费</div>
+                  <div className="account-meta">注册时间：{formatDate(user?.created_at)}</div>
                 </div>
                 <div className="account-actions">
-                  <div className="stat-pill">
-                    已启用 <strong>{enabledCount}</strong>
-                  </div>
-                  <div className="stat-pill">
-                    已验证 <strong>{verifiedCount}</strong>
-                  </div>
+                  <span>管理账户</span>
+                  <button type="button" className="link-button" onClick={logout}>退出</button>
                 </div>
               </div>
             </section>
+          ) : null}
 
-            <section id="provider-settings" className="settings-section">
-              <div className="settings-header">
-                <div>
-                  <div className="eyebrow">翻译服务</div>
-                  <h2 className="settings-subtitle">列表启用、逐项编辑、点此测试服务</h2>
-                </div>
-                <button
-                  className="link-button"
-                  onClick={testCurrentProvider}
-                  disabled={!selectedDraft || testingKey === selectedProviderKey}
-                >
-                  {testingKey === selectedProviderKey ? "测试中..." : "点此测试服务"}
-                </button>
+          {activeNav === "provider-settings" ? (
+          <section id="provider-settings" className="settings-section">
+            <div className="section-header">
+              <div>
+                <h2 className="settings-title">翻译服务列表</h2>
+                <p className="settings-description">
+                  您可以在下列翻译服务中，选择显示您常用的，隐藏您不需要的
+                </p>
+              </div>
+              <div className="actions-row">
+                <button type="button" className="link-button">在线对比翻译服务</button>
+                <button type="button" className="link-button">添加自定义翻译服务</button>
+              </div>
+            </div>
+
+            <div className="provider-manager-grid">
+              <div className="provider-list-card">
+                <div className="provider-group-title">免费用户</div>
+                {catalog.map((provider) => {
+                  const draft = drafts[provider.key];
+                  const isSelected = provider.key === selectedProviderKey;
+
+                  return (
+                    <button
+                      key={provider.key}
+                      type="button"
+                      className={`provider-list-item${isSelected ? " active" : ""}`}
+                      onClick={() => selectProvider(provider.key)}
+                    >
+                      <div>
+                        <div className="provider-list-name">
+                          <ProviderIcon provider={provider} />
+                          <span>{provider.label}</span>
+                          {draft?.is_default ? <span className="soft-chip">默认</span> : null}
+                        </div>
+                        <div className="provider-list-desc">{provider.description}</div>
+                      </div>
+                      <div className="provider-list-meta">
+                        <ToggleSwitch
+                          checked={Boolean(draft?.enabled)}
+                          onChange={(checked) => {
+                            selectProvider(provider.key);
+                            setDrafts((current) => {
+                              const currentDraft = current[provider.key];
+                              if (!currentDraft) {
+                                return current;
+                              }
+                              return {
+                                ...current,
+                                [provider.key]: {
+                                  ...currentDraft,
+                                  enabled: checked,
+                                  is_default: checked ? currentDraft.is_default : false
+                                }
+                              };
+                            });
+                          }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
-              {message ? <div className="status-chip success" style={{ marginBottom: 14 }}>{message}</div> : null}
-              {error ? <div className="status-chip failed" style={{ marginBottom: 14 }}>{error}</div> : null}
-
-              <div className="provider-manager-grid">
-                <div className="provider-list-card">
-                  {catalog.map((provider) => {
-                    const draft = drafts[provider.key];
-                    const isSelected = provider.key === selectedProviderKey;
-
-                    return (
-                      <button
-                        key={provider.key}
-                        type="button"
-                        className={`provider-list-item${isSelected ? " active" : ""}`}
-                        onClick={() => setSelectedProviderKey(provider.key)}
-                      >
-                        <div>
-                          <div className="provider-list-name">
-                            {provider.label}
-                            {draft?.is_default ? <span className="soft-chip">默认</span> : null}
-                          </div>
-                          <div className="provider-list-desc">{provider.description}</div>
+              <div className="provider-detail-card">
+                {selectedProvider && selectedDraft ? (
+                  <>
+                    <div className="provider-detail-header">
+                      <div>
+                        <div className="provider-title-row">
+                          <ProviderIcon provider={selectedProvider} />
+                          <h3 className="provider-detail-title">{selectedProvider.label}</h3>
                         </div>
-                        <div className="provider-list-meta">
-                          <span className={testStatusClass(draft?.last_test_status || "untested")}>
-                            {testStatusLabel(draft?.last_test_status || "untested")}
-                          </span>
-                          <ToggleSwitch
-                            checked={Boolean(draft?.enabled)}
-                            onChange={(checked) => {
-                              setSelectedProviderKey(provider.key);
-                              setMessage("");
-                              setError("");
-                              setDrafts((current) => {
-                                const currentDraft = current[provider.key];
-                                if (!currentDraft) {
-                                  return current;
-                                }
-                                return {
-                                  ...current,
-                                  [provider.key]: {
-                                    ...currentDraft,
-                                    enabled: checked,
-                                    is_default: checked ? currentDraft.is_default : false
-                                  }
-                                };
-                              });
-                            }}
-                          />
+                        <div className="provider-detail-desc">
+                          {selectedProvider.description}，需要填写密钥后才可用。
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="provider-detail-card">
-                  {selectedProvider && selectedDraft ? (
-                    <>
-                      <div className="provider-detail-header">
-                        <div>
-                          <h3 style={{ fontSize: 28, margin: 0 }}>{selectedProvider.label}</h3>
-                          <p className="subcopy" style={{ marginTop: 10 }}>
-                            {selectedProvider.description}
-                          </p>
-                        </div>
-                        <span className={testStatusClass(selectedDraft.last_test_status)}>
-                          {testStatusLabel(selectedDraft.last_test_status)}
-                        </span>
                       </div>
+                      <div className="test-action">
+                        {selectedDraft.last_test_status === "success" ? (
+                          <span className="test-icon success">✓</span>
+                        ) : selectedDraft.last_test_status === "failed" ? (
+                          <span className="test-icon failed">!</span>
+                        ) : null}
+                        <button
+                          className="link-button"
+                          onClick={testCurrentProvider}
+                          disabled={testingKey === selectedProviderKey}
+                        >
+                          {testingKey === selectedProviderKey ? "测试中..." : "点此测试服务"}
+                        </button>
+                      </div>
+                    </div>
 
-                      <div className="provider-tip">
-                        {selectedDraft.last_test_message || "保存后可点击“点此测试服务”验证当前接口是否可用。"}
-                        {selectedDraft.last_tested_at ? (
-                          <span className="muted">最近测试：{formatDate(selectedDraft.last_tested_at)}</span>
+                    {message ? <div className="provider-success">{message}</div> : null}
+                    {error ? <div className="provider-error">{error}</div> : null}
+                    {!message && !error && selectedDraft.last_test_message ? (
+                      <div className={selectedDraft.last_test_status === "failed" ? "provider-error" : "provider-success"}>
+                        {selectedDraft.last_test_message}
+                      </div>
+                    ) : null}
+
+                    <div className="field-grid">
+                      <div>
+                        <label className="form-label">APIKEY:</label>
+                        <input
+                          className="input"
+                          value={selectedDraft.api_key}
+                          onChange={(event) => updateDraft({ api_key: event.target.value })}
+                          placeholder={selectedDraft.api_key_masked || "请输入 API Key"}
+                        />
+                        {selectedDraft.api_key_masked ? (
+                          <div className="form-help">当前密钥状态：{selectedDraft.api_key_masked}</div>
                         ) : null}
                       </div>
 
-                      <div className="field-grid two" style={{ marginTop: 20 }}>
-                        <div>
-                          <label className="form-label">自定义翻译服务名称</label>
-                          <input
-                            className="input"
-                            value={selectedDraft.label}
-                            onChange={(event) => updateDraft({ label: event.target.value })}
-                            placeholder={`例如：${selectedProvider.label}`}
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">默认模型</label>
+                      <label className="stack-row" style={{ gap: 10 }}>
+                        <input type="checkbox" disabled />
+                        <span className="form-label" style={{ marginBottom: 0 }}>显示密码</span>
+                      </label>
+
+                      <div>
+                        <label className="form-label">自定义翻译服务名称:</label>
+                        <input
+                          className="input"
+                          value={selectedDraft.label}
+                          onChange={(event) => updateDraft({ label: event.target.value })}
+                          placeholder={`例如：${selectedProvider.label}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="form-label">Base URL:</label>
+                        <input
+                          className="input"
+                          value={selectedDraft.base_url}
+                          onChange={(event) => updateDraft({ base_url: event.target.value })}
+                          disabled={!selectedProvider.allow_custom_base_url}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="form-label">模型:</label>
+                        {useCustomModel ? (
                           <input
                             className="input"
                             value={selectedDraft.model}
                             onChange={(event) => updateDraft({ model: event.target.value })}
-                            list={`model-suggestions-${selectedProvider.key}`}
+                            placeholder="输入自定义模型名称"
                           />
-                          <datalist id={`model-suggestions-${selectedProvider.key}`}>
+                        ) : (
+                          <select
+                            className="select"
+                            value={selectedDraft.model}
+                            onChange={(event) => updateDraft({ model: event.target.value })}
+                          >
                             {selectedProvider.suggested_models.map((model) => (
-                              <option key={model} value={model} />
+                              <option key={model} value={model}>
+                                {model}
+                              </option>
                             ))}
-                          </datalist>
-                        </div>
-                        <div style={{ gridColumn: "1 / -1" }}>
-                          <label className="form-label">Base URL</label>
-                          <input
-                            className="input"
-                            value={selectedDraft.base_url}
-                            onChange={(event) => updateDraft({ base_url: event.target.value })}
-                            disabled={!selectedProvider.allow_custom_base_url}
-                          />
-                        </div>
-                        <div style={{ gridColumn: "1 / -1" }}>
-                          <label className="form-label">API Key</label>
-                          <input
-                            className="input"
-                            value={selectedDraft.api_key}
-                            onChange={(event) => updateDraft({ api_key: event.target.value })}
-                            placeholder={selectedDraft.api_key_masked || "sk-..."}
-                          />
-                          {selectedDraft.api_key_masked ? (
-                            <div className="muted" style={{ marginTop: 8 }}>
-                              当前密钥状态：{selectedDraft.api_key_masked}
-                            </div>
-                          ) : null}
-                        </div>
+                          </select>
+                        )}
                       </div>
+
+                      <label className="stack-row" style={{ gap: 10 }}>
+                        <input
+                          type="checkbox"
+                          checked={useCustomModel}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setCustomModelKeys((current) => ({
+                              ...current,
+                              [selectedProvider.key]: checked
+                            }));
+                            if (!checked && selectedProvider.suggested_models[0]) {
+                              updateDraft({ model: selectedProvider.suggested_models[0] });
+                            }
+                            if (checked && selectedProvider.suggested_models.includes(selectedDraft.model)) {
+                              updateDraft({ model: "" });
+                            }
+                          }}
+                        />
+                        <span className="form-label" style={{ marginBottom: 0 }}>
+                          输入自定义模型名称
+                        </span>
+                      </label>
 
                       <div className="provider-switch-row">
                         <div className="provider-switch-item">
                           <div>
-                            <div className="form-label" style={{ marginBottom: 4 }}>
-                              启用当前服务
-                            </div>
-                            <div className="muted">关闭后不会出现在 PDF 翻译服务列表中。</div>
+                            <div className="form-label" style={{ marginBottom: 4 }}>启用当前服务</div>
+                            <div className="form-help">关闭后不会出现在 PDF 翻译服务列表中。</div>
                           </div>
                           <ToggleSwitch
                             checked={selectedDraft.enabled}
@@ -533,10 +589,8 @@ export default function ProfilePage() {
                         </div>
                         <div className="provider-switch-item">
                           <div>
-                            <div className="form-label" style={{ marginBottom: 4 }}>
-                              设为默认服务
-                            </div>
-                            <div className="muted">首页上传后会优先选中默认服务。</div>
+                            <div className="form-label" style={{ marginBottom: 4 }}>设为默认服务</div>
+                            <div className="form-help">首页上传后会优先选中默认服务。</div>
                           </div>
                           <ToggleSwitch
                             checked={selectedDraft.enabled && selectedDraft.is_default}
@@ -546,7 +600,7 @@ export default function ProfilePage() {
                         </div>
                       </div>
 
-                      <div className="actions-row" style={{ marginTop: 22 }}>
+                      <div className="actions-row">
                         <button
                           className="primary-button"
                           onClick={saveCurrentProvider}
@@ -568,17 +622,24 @@ export default function ProfilePage() {
                         >
                           {selectedDraft.exists ? "删除配置" : "重置表单"}
                         </button>
+                        <span className={testStatusClass(selectedDraft.last_test_status)}>
+                          {testStatusLabel(selectedDraft.last_test_status)}
+                        </span>
+                        {selectedDraft.last_tested_at ? (
+                          <span className="muted">最近测试：{formatDate(selectedDraft.last_tested_at)}</span>
+                        ) : null}
                       </div>
-                    </>
-                  ) : (
-                    <div className="empty-state">请选择左侧服务商开始配置。</div>
-                  )}
-                </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="empty-state">请选择左侧服务商开始配置。</div>
+                )}
               </div>
-            </section>
-          </div>
+            </div>
+          </section>
+          ) : null}
         </div>
-      </section>
+      </main>
     </AppShell>
   );
 }

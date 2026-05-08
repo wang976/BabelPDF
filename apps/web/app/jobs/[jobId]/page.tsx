@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 
 import { AppShell } from "../../../components/app-shell";
 import { JobProgress } from "../../../components/job-progress";
-import { API_BASE_URL, Job, JobEvent, User, apiFetch, apiUrl } from "../../../lib/api";
+import { Job, JobEvent, User, apiFetch, apiUrl } from "../../../lib/api";
 
 export default function JobPage() {
   const params = useParams<{ jobId: string }>();
@@ -33,7 +33,7 @@ export default function JobPage() {
     if (params.jobId) {
       void loadPage();
     }
-  }, [params.jobId]);
+  }, [params.jobId, router]);
 
   useEffect(() => {
     if (!params.jobId) return;
@@ -77,24 +77,66 @@ export default function JobPage() {
 
   if (!job) {
     return (
-      <AppShell>
-        <div className="panel">
-          <div className="panel-inner empty-state">正在加载任务详情...</div>
-        </div>
+      <AppShell showNav={false} actions={<button className="top-pill">问题反馈</button>}>
+        <main className="progress-page">
+          <div className="progress-center">
+            <div className="progress-bar">
+              <div className="progress-fill" style={{ width: "18%" }} />
+            </div>
+            <div className="progress-title">正在加载任务...</div>
+          </div>
+        </main>
+      </AppShell>
+    );
+  }
+
+  if (job.status !== "completed") {
+    return (
+      <AppShell
+        showNav={false}
+        actions={
+          <>
+            <button className="top-pill" onClick={() => router.push("/")}>
+              返回首页
+            </button>
+            <button className="top-pill" onClick={() => router.push("/profile")}>
+              {user?.display_name || "个人中心"}
+            </button>
+            <button className="top-pill">问题反馈</button>
+          </>
+        }
+      >
+        <main className="progress-page">
+          <JobProgress job={job} />
+        </main>
       </AppShell>
     );
   }
 
   return (
     <AppShell
+      showNav={false}
+      center={
+        <div className="preview-toggle" role="tablist" aria-label="PDF 结果版本">
+          <button
+            className={previewMode === "dual" ? "primary-button" : "secondary-button"}
+            disabled={!job.dual_pdf_ready}
+            onClick={() => setPreviewMode("dual")}
+          >
+            双语对照
+          </button>
+          <button
+            className={previewMode === "mono" ? "primary-button" : "secondary-button"}
+            disabled={!job.mono_pdf_ready}
+            onClick={() => setPreviewMode("mono")}
+          >
+            仅译文
+          </button>
+        </div>
+      }
       actions={
         <>
-          <button className="secondary-button" onClick={() => router.push("/")}>
-            返回首页
-          </button>
-          <button className="top-pill" onClick={() => router.push("/profile")}>
-            {user?.display_name || "个人中心"}
-          </button>
+          <button className="top-pill">问题反馈</button>
           {job.dual_pdf_ready ? (
             <a className="primary-button" href={apiUrl(`/jobs/${job.id}/download/dual`)}>
               下载双语 PDF
@@ -108,47 +150,19 @@ export default function JobPage() {
         </>
       }
     >
-      <section className="job-grid">
-        <JobProgress job={job} />
-        <div className="panel preview-shell">
-          <div className="panel-inner" style={{ minHeight: 760 }}>
-            <div className="section-header">
-              <div>
-                <div className="eyebrow">PDF 结果</div>
-                <h2 style={{ margin: "8px 0 0", fontSize: 30 }}>
-                  {job.status === "completed" ? "翻译结果预览" : "等待 BabelDOC 输出 PDF"}
-                </h2>
-              </div>
-              <div className="preview-toggle">
-                <button
-                  className={previewMode === "dual" ? "primary-button" : "secondary-button"}
-                  disabled={!job.dual_pdf_ready}
-                  onClick={() => setPreviewMode("dual")}
-                >
-                  双语对照
-                </button>
-                <button
-                  className={previewMode === "mono" ? "primary-button" : "secondary-button"}
-                  disabled={!job.mono_pdf_ready}
-                  onClick={() => setPreviewMode("mono")}
-                >
-                  仅译文
-                </button>
-              </div>
-            </div>
-            {job.error_message ? (
-              <div className="status-chip failed" style={{ marginTop: 18 }}>
-                {job.error_message}
-              </div>
-            ) : null}
-            {previewUrl ? (
-              <iframe title="pdf-preview" className="pdf-frame" src={previewUrl} style={{ marginTop: 20 }} />
-            ) : (
-              <div className="empty-state">任务尚未完成，生成好的 PDF 会自动在这里展示。</div>
-            )}
-          </div>
+      <main className="pdf-result-shell">
+        <div className="pdf-meta-bar">
+          <span>☰</span>
+          <span>{job.upload_name}</span>
+          <span>1 / {job.page_count || 1}</span>
+          <span>{previewMode === "dual" ? "双语对照" : "仅译文"}</span>
         </div>
-      </section>
+        {previewUrl ? (
+          <iframe title="pdf-preview" className="pdf-frame" src={previewUrl} />
+        ) : (
+          <div className="empty-state">当前版本尚未生成 PDF。</div>
+        )}
+      </main>
     </AppShell>
   );
 }

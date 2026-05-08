@@ -58,6 +58,13 @@ PROVIDER_CATALOG: dict[str, ProviderDefinition] = {
         default_base_url="https://ark.cn-beijing.volces.com/api/v3",
         suggested_models=["doubao-seed-1-6-flash-250715", "doubao-1-5-pro-32k-250115"],
     ),
+    "glm": ProviderDefinition(
+        key="glm",
+        label="GLM",
+        description="智谱 GLM OpenAI 兼容接口",
+        default_base_url="https://open.bigmodel.cn/api/paas/v4",
+        suggested_models=["glm-5", "glm-4.7", "glm-4-flash", "glm-4-plus"],
+    ),
     "custom": ProviderDefinition(
         key="custom",
         label="自定义兼容接口",

@@ -55,7 +55,9 @@ export default function SelectPage() {
     if (params.uploadId) {
       void loadPage();
     }
-  }, [params.uploadId]);
+  }, [params.uploadId, router]);
+
+  const currentProvider = providers.find((item) => item.id === providerId);
 
   async function createJob() {
     if (!providerId || !upload || !currentProvider) {
@@ -93,155 +95,140 @@ export default function SelectPage() {
     }
   }
 
-  const currentProvider = providers.find((item) => item.id === providerId);
-
   return (
     <AppShell
       actions={
         <>
-          <button className="secondary-button" onClick={() => router.push("/")}>
+          <button className="top-pill" onClick={() => router.push("/")}>
             返回上一步
           </button>
           <button className="top-pill" onClick={() => router.push("/profile")}>
-            个人中心
+            {user?.display_name || "个人中心"}
           </button>
         </>
       }
     >
-      <section className="panel">
-        <div className="panel-inner select-grid">
-          <div className="form-card" style={{ display: "grid", placeItems: "center", minHeight: 520 }}>
-            <div style={{ textAlign: "center" }}>
-              <div className="upload-icon">PDF</div>
-              <strong style={{ display: "block", fontSize: 34, marginBottom: 12 }}>
-                {upload?.original_name || "正在读取文件"}
-              </strong>
-              <div className="muted">共 {upload?.page_count || 0} 页</div>
-            </div>
-          </div>
+      <div className="announcement">
+        <span className="announcement-dot" />
+        <span>🎉 上新 Kimi + Qwen & Kimi + DeepSeek，</span>
+        <a href="/">点击查看详情</a>
+      </div>
 
-          <div className="field-grid">
-            <div className="form-card">
-              <label className="form-label">翻译服务</label>
-              <select
-                className="select"
-                value={providerId}
-                onChange={(event) => setProviderId(event.target.value)}
+      <main className="page-main">
+        <section className="workspace">
+          <div className="workspace-dashed select-workspace">
+            <div className="select-file">
+              <div>
+                <div className="pdf-icon">PDF</div>
+                <div className="select-file-name">
+                  文件名 {upload?.original_name || "正在读取文件"}
+                </div>
+                <div className="muted">共 {upload?.page_count || 0} 页</div>
+              </div>
+            </div>
+
+            <div className="select-controls">
+              <div className="select-control-card">
+                <label htmlFor="provider">翻译服务：</label>
+                <select
+                  id="provider"
+                  className="select"
+                  value={providerId}
+                  onChange={(event) => setProviderId(event.target.value)}
+                  disabled={!providers.length}
+                >
+                  {!providers.length ? <option value="">请先配置服务</option> : null}
+                  {providers.map((provider) => (
+                    <option key={provider.id} value={provider.id}>
+                      {provider.enabled ? provider.label : `${provider.label}（未启用）`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="select-control-card">
+                <label htmlFor="target-language">目标语言：</label>
+                <select
+                  id="target-language"
+                  className="select"
+                  value={targetLanguage}
+                  onChange={(event) => setTargetLanguage(event.target.value)}
+                >
+                  <option value="简体中文">简体中文</option>
+                  <option value="English">English</option>
+                  <option value="日本語">日本語</option>
+                  <option value="한국어">한국어</option>
+                </select>
+              </div>
+
+              <div className="select-control-card">
+                <label htmlFor="page-range">翻译页数：</label>
+                <input
+                  id="page-range"
+                  className="input"
+                  value={pageRange}
+                  onChange={(event) => setPageRange(event.target.value)}
+                  placeholder={`全部 ${upload?.page_count || 0} 页`}
+                />
+              </div>
+
+              <div className="select-control-card">
+                <label htmlFor="output-mode">页面输出模式：</label>
+                <select
+                  id="output-mode"
+                  className="select"
+                  value={outputMode}
+                  onChange={(event) => setOutputMode(event.target.value)}
+                >
+                  <option value="both">双语 + 仅译文</option>
+                  <option value="selected_only">仅选中页面</option>
+                  <option value="dual_only">仅双语 PDF</option>
+                  <option value="mono_only">仅译文 PDF</option>
+                </select>
+              </div>
+
+              <div className="select-control-card">
+                <label htmlFor="auto-glossary">自动提取术语：</label>
+                <input
+                  id="auto-glossary"
+                  type="checkbox"
+                  checked={autoGlossary}
+                  onChange={(event) => setAutoGlossary(event.target.checked)}
+                />
+              </div>
+
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => router.push("/profile")}
               >
-                {providers.map((provider) => (
-                  <option key={provider.id} value={provider.id}>
-                    {provider.enabled ? provider.label : `${provider.label}（未启用）`}
-                  </option>
-                ))}
-              </select>
-              <div className="muted" style={{ marginTop: 10 }}>
-                创建任务会直接使用该服务在个人中心保存的模型；未启用的服务会保留展示，但需先开启后才能提交。
-              </div>
-            </div>
-            {currentProvider ? (
-              <div className="form-card">
-                <label className="form-label">服务配置</label>
-                <div className="section-header">
-                  <strong>{currentProvider.label}</strong>
-                  <span className={currentProvider.enabled ? "status-chip success" : "soft-chip"}>
-                    {currentProvider.enabled ? "已启用" : "未启用"}
-                  </span>
-                </div>
-                <div className="muted" style={{ marginTop: 10 }}>
-                  当前模型: {currentProvider.model || "-"}
-                </div>
-                <div className="muted" style={{ marginTop: 8 }}>
-                  当前 Base URL: {currentProvider.base_url || "-"}
-                </div>
-              </div>
-            ) : null}
-            {currentProvider ? (
-              <div className="form-card">
-                <div className="section-header">
-                  <div>
-                    <div className="form-label" style={{ marginBottom: 4 }}>服务测试状态</div>
-                    <div className="muted">
-                      {currentProvider.last_test_message || "建议先到个人中心点击“点此测试服务”完成校验。"}
-                    </div>
-                  </div>
-                  <span
-                    className={
-                      currentProvider.last_test_status === "success"
-                        ? "status-chip success"
-                        : currentProvider.last_test_status === "failed"
-                          ? "status-chip failed"
-                          : "soft-chip"
-                    }
-                  >
-                    {currentProvider.last_test_status === "success"
-                      ? "测试通过"
-                      : currentProvider.last_test_status === "failed"
-                        ? "测试失败"
-                        : "未测试"}
-                  </span>
-                </div>
-                <div className="muted" style={{ marginTop: 12 }}>
-                  最近测试：{formatDate(currentProvider.last_tested_at)}
-                </div>
-                <div className="actions-row" style={{ marginTop: 14 }}>
-                  <button className="secondary-button" onClick={() => router.push("/profile")}>
-                    前往个人中心管理服务
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            <div className="form-card">
-              <label className="form-label">目标语言</label>
-              <select className="select" value={targetLanguage} onChange={(e) => setTargetLanguage(e.target.value)}>
-                <option value="简体中文">简体中文</option>
-                <option value="English">English</option>
-                <option value="日本語">日本語</option>
-                <option value="한국어">한국어</option>
-              </select>
-            </div>
-            <div className="form-card">
-              <label className="form-label">翻译页数</label>
-              <input
-                className="input"
-                value={pageRange}
-                onChange={(e) => setPageRange(e.target.value)}
-                placeholder={`留空为全部 ${upload?.page_count || 0} 页，如 1-5,8`}
-              />
-            </div>
-            <div className="form-card">
-              <label className="form-label">页面输出模式</label>
-              <select className="select" value={outputMode} onChange={(e) => setOutputMode(e.target.value)}>
-                <option value="both">双语 + 仅译文</option>
-                <option value="dual_only">仅双语 PDF</option>
-                <option value="mono_only">仅译文 PDF</option>
-                <option value="selected_only">仅选中页面</option>
-              </select>
-            </div>
-            <div className="form-card">
-              <div className="switch-row">
-                <div>
-                  <div className="form-label" style={{ marginBottom: 4 }}>自动提取术语</div>
-                  <div className="muted">启用 BabelDOC 自动术语抽取。</div>
-                </div>
-                <input type="checkbox" checked={autoGlossary} onChange={(e) => setAutoGlossary(e.target.checked)} />
-              </div>
-            </div>
-            {error ? <div className="status-chip failed">{error}</div> : null}
-            <button
-              className="primary-button"
-              disabled={submitting || !currentProvider || !currentProvider.enabled}
-              onClick={createJob}
-            >
-              {submitting ? "创建任务中..." : "立即翻译"}
-            </button>
-            {!currentProvider?.enabled ? (
-              <button className="secondary-button" onClick={() => router.push("/profile")}>
-                {providers.length ? "前往个人中心启用服务" : "前往个人中心配置服务"}
+                点击按钮开始验证
               </button>
-            ) : null}
+
+              {currentProvider ? (
+                <div className="notice-line">
+                  当前模型：{currentProvider.model || "-"}；最近测试：{formatDate(currentProvider.last_tested_at)}
+                </div>
+              ) : null}
+              {error ? <div className="status-chip failed">{error}</div> : null}
+
+              <button
+                className="primary-button translate-submit"
+                disabled={submitting || !currentProvider || !currentProvider.enabled}
+                onClick={createJob}
+              >
+                {submitting ? "创建任务中..." : "立即翻译"}
+              </button>
+
+              {!currentProvider?.enabled ? (
+                <button className="secondary-button" onClick={() => router.push("/profile")}>
+                  {providers.length ? "前往个人中心启用服务" : "前往个人中心配置服务"}
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
     </AppShell>
   );
 }

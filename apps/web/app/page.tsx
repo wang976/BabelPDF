@@ -12,38 +12,42 @@ type JobsResponse = {
   total: number;
 };
 
+const PAGE_SIZE = 10;
+
 export default function HomePage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [providerCount, setProviderCount] = useState(0);
-  const [verifiedProviderCount, setVerifiedProviderCount] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
 
-  async function loadPage() {
+  async function loadPage(pageNumber = page) {
     try {
+      const offset = (pageNumber - 1) * PAGE_SIZE;
       const [me, jobsResponse, providers] = await Promise.all([
         apiFetch<User>("/auth/me"),
-        apiFetch<JobsResponse>("/jobs"),
+        apiFetch<JobsResponse>(`/jobs?limit=${PAGE_SIZE}&offset=${offset}`),
         apiFetch<ProviderCredential[]>("/user/providers")
       ]);
       setUser(me);
       setJobs(jobsResponse.items);
-      setProviderCount(providers.filter((item) => item.enabled).length);
-      setVerifiedProviderCount(
-        providers.filter((item) => item.enabled && item.last_test_status === "success").length
-      );
-      setError("");
+      setTotal(jobsResponse.total);
+      if (!providers.some((item) => item.enabled)) {
+        setError("请先在个人中心启用至少一个翻译服务。");
+      } else {
+        setError("");
+      }
     } catch {
       router.push("/login");
     }
   }
 
   useEffect(() => {
-    void loadPage();
-  }, []);
+    void loadPage(page);
+  }, [page]);
 
   async function onUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -72,7 +76,7 @@ export default function HomePage() {
 
   async function deleteJob(jobId: string) {
     await apiFetch(`/jobs/${jobId}`, { method: "DELETE" });
-    await loadPage();
+    await loadPage(page);
   }
 
   async function batchDelete() {
@@ -82,7 +86,7 @@ export default function HomePage() {
       body: JSON.stringify({ ids: selectedIds })
     });
     setSelectedIds([]);
-    await loadPage();
+    await loadPage(page);
   }
 
   function toggleSelection(jobId: string) {
@@ -91,94 +95,59 @@ export default function HomePage() {
     );
   }
 
-  const completedCount = jobs.filter((job) => job.status === "completed").length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <AppShell
       actions={
         <>
-          <span className="top-pill">{user?.display_name || "未登录"}</span>
-          <button className="secondary-button" onClick={() => router.push("/profile")}>
+          <button className="top-pill" onClick={() => router.push("/profile")}>
             个人中心
           </button>
+          <span className="top-pill">◎ 简体中文</span>
           <button className="ghost-link" onClick={logout}>
             退出
           </button>
         </>
       }
     >
-      <section className="hero-grid">
-        <div className="panel">
-          <div className="panel-inner upload-dropzone">
+      <div className="announcement home-announcement">
+        <span className="announcement-dot" />
+        <span>🎉 上新 Kimi + Qwen & Kimi + DeepSeek，</span>
+        <a href="#history">点击查看详情</a>
+      </div>
+
+      <main className="page-main home-main">
+        <section className="workspace">
+          <div className="workspace-dashed upload-workspace">
             <div>
-              <div className="upload-icon">PDF</div>
-              <div className="eyebrow">BabelDOC Translator</div>
-              <h1 className="headline">上传论文或 PDF，直接进入选择翻译服务页面</h1>
-              <p className="subcopy">
-                支持上传后选择翻译服务、目标语言和输出模式，模型会直接沿用该服务在个人中心的配置。任务状态会实时推送到结果页。
-              </p>
-              <div className="stack-row" style={{ justifyContent: "center", marginTop: 24 }}>
-                <label className="primary-button">
-                  {uploading ? "上传中..." : "从本地选择 PDF"}
-                  <input
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    hidden
-                    onChange={onUpload}
-                    disabled={uploading}
-                  />
-                </label>
-                <button className="secondary-button" onClick={() => router.push("/profile")}>
-                  管理翻译服务
-                </button>
+              <div className="upload-tabs" role="tablist" aria-label="翻译模式">
+                <button type="button" className="upload-tab active">翻译单个文件</button>
+                <button type="button" className="upload-tab">批量翻译</button>
               </div>
-              {error ? <div className="status-chip failed" style={{ marginTop: 18 }}>{error}</div> : null}
+              <label className="primary-button upload-button">
+                {uploading ? "上传中..." : "上传文件并翻译"}
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  hidden
+                  onChange={onUpload}
+                  disabled={uploading}
+                />
+              </label>
+              <div className="upload-copy">
+                点击上传文件或把本地文件拖到这里（免费用户单次 PDF 文件最多允许 166 页，会员单次最多 5000 页，超出可在下一步指定页数范围）
+              </div>
+              <div className="upload-warning">
+                当前功能还在实验阶段，<span className="pink">单个文件不超过 500MB，不支持扫描文件（包括 OCR 版），与扫描版相关的反馈暂不受理，当前阶段无法提供快速反馈处理服务。</span>
+                为持续提升服务质量，本功能将收集您上传的文件内容及翻译过程中的错误日志。当前版本：0.6.0
+              </div>
+              {error ? <div className="status-chip failed" style={{ marginTop: 20 }}>{error}</div> : null}
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="panel">
-          <div className="panel-inner">
-            <div className="eyebrow">概览</div>
-            <h2 style={{ fontSize: 34, margin: "10px 0 6px" }}>站点中心控制台</h2>
-            <p className="subcopy">
-              个人中心维护 API Key、Base URL 和模型，首页处理上传和历史任务，结果页提供双语 / 仅译文 PDF 下载。
-            </p>
-            <div className="stat-card-grid">
-              <div className="stat-card">
-                <strong>{jobs.length}</strong>
-                <span className="muted">历史任务</span>
-              </div>
-              <div className="stat-card">
-                <strong>{completedCount}</strong>
-                <span className="muted">已完成</span>
-              </div>
-              <div className="stat-card">
-                <strong>{providerCount}</strong>
-                <span className="muted">已启用服务</span>
-              </div>
-            </div>
-            <div className="form-card" style={{ marginTop: 24 }}>
-              <div className="section-header">
-                <strong>开始前检查</strong>
-                <span className="soft-chip">
-                  {verifiedProviderCount ? "验证通过" : providerCount ? "待测试" : "待配置"}
-                </span>
-              </div>
-              <p className="subcopy" style={{ marginTop: 12 }}>
-                {verifiedProviderCount
-                  ? "你已经有测试通过的启用服务，可以直接上传 PDF。"
-                  : providerCount
-                    ? "你已经启用了翻译服务，但建议先到个人中心点击“点此测试服务”完成校验。"
-                    : "请先在个人中心启用至少一个服务商并保存 API Key、Base URL 与模型。"}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel" style={{ marginTop: 26 }}>
-        <div className="panel-inner">
+        <section id="history" className="history-section">
           <div className="history-toolbar">
             <button className="danger-button" disabled={!selectedIds.length} onClick={batchDelete}>
               删除
@@ -203,7 +172,49 @@ export default function HomePage() {
             </a>
           </div>
           <HistoryTable jobs={jobs} selectedIds={selectedIds} onToggle={toggleSelection} onDelete={deleteJob} />
-        </div>
+          <div className="pagination" aria-label="翻译历史分页">
+            <span>共 {total} 条</span>
+            <button className="page-button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
+              ‹
+            </button>
+            {Array.from({ length: Math.min(totalPages, 5) }, (_, index) => index + 1).map((pageNumber) => (
+              <button
+                key={pageNumber}
+                className={`page-button${pageNumber === page ? " active" : ""}`}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button
+              className="page-button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              ›
+            </button>
+            <span>10 条/页</span>
+          </div>
+        </section>
+      </main>
+
+      <section className="intro-section">
+        <h2>BabelDOC: <span className="pink">无损排版，海量额度</span></h2>
+        <p>
+          BabelDOC 是新一代智能 PDF 翻译工具，采用先进的排版保持技术，为您提供专业级的双语对照翻译体验。无论是前沿学术论文，还是商业分析报告，BabelDOC 都能帮您轻松跨越语言藩篱，同时完美呈现原文档的精致排版。
+        </p>
+        <p>
+          BabelDOC 已正式开源，项目托管于{" "}
+          <a
+            className="pink text-link"
+            href="https://github.com/funstory-ai/BabelDOC"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+          。欢迎访问项目仓库，为我们点亮一颗 Star，共同支持这个开源项目！
+        </p>
       </section>
     </AppShell>
   );
