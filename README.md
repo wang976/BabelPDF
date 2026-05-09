@@ -1,14 +1,15 @@
-# BabelDOC Web
+# BabelPDF
 
 基于 [BabelDOC](https://github.com/funstory-ai/BabelDOC) 的在线 PDF 翻译站点。项目提供 PDF 上传、翻译供应商配置、任务进度跟踪和结果下载能力，适合用 Docker 部署成一个完整 Web 服务。
 
-Web界面参考 https://app.immersivetranslate.com/babel-doc/
+代码仓库：<https://github.com/wang976/BabelPDF>
+
+Web 界面参考：<https://app.immersivetranslate.com/babel-doc/>
 
 ## 快速体验
 
-1. 准备pdf, 或下载 https://arxiv.org/abs/1706.03762 的 PDF 版本
-2. 进入网站 http://118.145.95.128/
-
+1. 准备 PDF，或下载 <https://arxiv.org/abs/1706.03762> 的 PDF 版本。
+2. 访问在线体验站点：<http://118.145.95.128/>
 
 ## 技术栈
 
@@ -37,8 +38,8 @@ Web界面参考 https://app.immersivetranslate.com/babel-doc/
 首次 clone 时建议直接拉取 submodule：
 
 ```bash
-git clone --recurse-submodules <your-repo-url>
-cd vibe_coding
+git clone --recurse-submodules git@github.com:wang976/BabelPDF.git
+cd BabelPDF
 ```
 
 如果已经 clone 了主仓库，再初始化 `BabelDOC`：
@@ -173,12 +174,16 @@ git commit -m "chore: use forked BabelDOC submodule"
 在 GitHub 创建一个空仓库后，添加远程并推送：
 
 ```bash
-git remote add origin git@github.com:<your-name>/<repo-name>.git
+git remote add origin git@github.com:wang976/BabelPDF.git
 git push -u origin main
 ```
 
 别人拉取项目时使用：
 
 ```bash
-git clone --recurse-submodules git@github.com:<your-name>/<repo-name>.git
+git clone --recurse-submodules git@github.com:wang976/BabelPDF.git
 ```
+
+## 贡献者
+
+提交历史使用 GitHub 支持的 `Co-authored-by:` trailer 标记协作作者；Codex 协作提交使用 `Co-authored-by: Codex <noreply@openai.com>`。
