@@ -19,5 +19,4 @@ storage/workdir/*
 !storage/uploads/.gitkeep
 !storage/results/.gitkeep
 !storage/workdir/.gitkeep
-BabelDOC
 design
