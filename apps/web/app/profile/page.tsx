@@ -1,7 +1,15 @@
 "use client";
 
+import type { ComponentType } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import DeepSeekIcon from "@lobehub/icons/es/DeepSeek/components/Color";
+import DoubaoIcon from "@lobehub/icons/es/Doubao/components/Color";
+import GeminiIcon from "@lobehub/icons/es/Gemini/components/Color";
+import KimiIcon from "@lobehub/icons/es/Kimi/components/Mono";
+import OpenAIIcon from "@lobehub/icons/es/OpenAI/components/Mono";
+import QwenIcon from "@lobehub/icons/es/Qwen/components/Color";
+import ZAIIcon from "@lobehub/icons/es/ZAI/components/Mono";
 
 import { AppShell } from "../../components/app-shell";
 import {
@@ -78,110 +86,44 @@ function testStatusClass(status: string): string {
   }
 }
 
+type ProviderLogoComponent = ComponentType<{ size?: number }>;
+
+const providerLogoMap: Record<string, ProviderLogoComponent> = {
+  deepseek: DeepSeekIcon,
+  doubao: DoubaoIcon,
+  gemini: GeminiIcon,
+  glm: ZAIIcon,
+  kimi: KimiIcon,
+  openai: OpenAIIcon,
+  qwen: QwenIcon
+};
+
+function CustomProviderLogo({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      height={size}
+      viewBox="0 0 24 24"
+      width={size}
+    >
+      <path
+        d="M12 5v14M5 12h14"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2.5"
+      />
+    </svg>
+  );
+}
+
 function ProviderIcon({ provider }: { provider: ProviderDefinition }) {
-  const className = `provider-icon provider-icon-${provider.key}`;
-
-  if (provider.key === "openai") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <circle cx="16" cy="7.5" r="4.5" />
-          <circle cx="23.4" cy="11.8" r="4.5" />
-          <circle cx="23.4" cy="20.2" r="4.5" />
-          <circle cx="16" cy="24.5" r="4.5" />
-          <circle cx="8.6" cy="20.2" r="4.5" />
-          <circle cx="8.6" cy="11.8" r="4.5" />
-          <circle className="provider-icon-cutout" cx="16" cy="16" r="7.2" />
-        </svg>
-      </span>
-    );
-  }
-
-  if (provider.key === "gemini") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <path d="M16 3.5l3.1 8.4 8.4 3.1-8.4 3.1-3.1 8.4-3.1-8.4-8.4-3.1 8.4-3.1L16 3.5z" />
-          <path d="M23.7 3.8l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1 1.1-3z" />
-        </svg>
-      </span>
-    );
-  }
-
-  if (provider.key === "kimi") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <path d="M20.8 4.8a11.4 11.4 0 1 0 0 22.4 9.1 9.1 0 1 1 0-22.4z" />
-          <circle cx="21.5" cy="10.4" r="2.1" />
-        </svg>
-      </span>
-    );
-  }
-
-  if (provider.key === "deepseek") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <path d="M6 17.5c4.8-7 13.6-7 20 0-5.7 6.7-14.3 6.7-20 0z" />
-          <circle className="provider-icon-cutout" cx="16" cy="17.5" r="4" />
-          <circle cx="16" cy="17.5" r="1.8" />
-        </svg>
-      </span>
-    );
-  }
-
-  if (provider.key === "qwen") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <path d="M16 4l10 5.8v11.6L16 27 6 21.4V9.8L16 4z" />
-          <path className="provider-icon-cutout" d="M16 9.5l5.2 3v6L16 21.5l-5.2-3v-6L16 9.5z" />
-          <circle cx="16" cy="15.5" r="2.3" />
-        </svg>
-      </span>
-    );
-  }
-
-  if (provider.key === "doubao") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <path d="M10.3 8.3c4.2-4.2 11.1-3 14 1.7 3 4.8.8 11.8-4.8 14.8-5.7 3.1-12.1.7-14-4.4-1.7-4.6.7-8.1 4.8-12.1z" />
-          <path className="provider-icon-cutout" d="M11.2 14.2c1.6-2 4.4-2.4 6.6-1 2.7 1.7 2.8 5.7.2 7.6-2.4 1.8-6.3 1.2-7.7-1.4-.9-1.7-.6-3.5.9-5.2z" />
-        </svg>
-      </span>
-    );
-  }
-
-  if (provider.key === "glm") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <path d="M16 4l10 5.6v12.8L16 28 6 22.4V9.6L16 4z" />
-          <path className="provider-icon-cutout" d="M16 8.5l6.1 3.4v8.2L16 23.5l-6.1-3.4v-8.2L16 8.5z" />
-          <path d="M16 10.5l4.2 2.4v6.2L16 21.5l-4.2-2.4v-6.2l4.2-2.4z" />
-        </svg>
-      </span>
-    );
-  }
-
-  if (provider.key === "custom") {
-    return (
-      <span className={className} aria-hidden="true">
-        <svg viewBox="0 0 32 32" focusable="false">
-          <path d="M16 6v20M6 16h20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-        </svg>
-      </span>
-    );
-  }
+  const Logo = providerLogoMap[provider.key] || CustomProviderLogo;
 
   return (
-    <span className={className} aria-hidden="true">
-      <svg viewBox="0 0 32 32" focusable="false">
-        <circle cx="16" cy="16" r="11" />
-        <path d="M10 16h12M16 10v12" fill="none" stroke="var(--provider-icon-bg)" strokeWidth="3" strokeLinecap="round" />
-      </svg>
+    <span className={`provider-icon provider-icon-${provider.key}`} aria-hidden="true">
+      <Logo size={24} />
     </span>
   );
 }

@@ -661,71 +661,29 @@ select:disabled {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid #dfe5ed;
-  background: var(--provider-icon-bg, #fff);
-  color: var(--provider-icon-fg, var(--blue));
+  background: #fff;
+  color: #566477;
   flex: 0 0 auto;
+  overflow: hidden;
 }
 
-.provider-icon svg {
+.provider-icon svg,
+.provider-icon img {
   width: 24px;
   height: 24px;
   display: block;
-  fill: currentColor;
-}
-
-.provider-icon-cutout {
-  fill: var(--provider-icon-bg, #fff);
-}
-
-.provider-icon-openai {
-  --provider-icon-bg: #edf1f6;
-  --provider-icon-fg: #202833;
-  border-color: #d6dee8;
-}
-
-.provider-icon-gemini {
-  --provider-icon-bg: #f1ecff;
-  --provider-icon-fg: #6b4fd8;
-  border-color: #dfd5ff;
 }
 
 .provider-icon-kimi {
-  --provider-icon-bg: #eef5ff;
-  --provider-icon-fg: #315d9f;
-  border-color: #d8e6fb;
-}
-
-.provider-icon-deepseek {
-  --provider-icon-bg: #eaf8fb;
-  --provider-icon-fg: #15748a;
-  border-color: #cfedf4;
-}
-
-.provider-icon-qwen {
-  --provider-icon-bg: #fff5e6;
-  --provider-icon-fg: #b66400;
-  border-color: #ffe2b3;
-}
-
-.provider-icon-doubao {
-  --provider-icon-bg: #fff0f0;
-  --provider-icon-fg: #c44b4b;
-  border-color: #ffd5d5;
+  color: #111827;
 }
 
 .provider-icon-glm {
-  --provider-icon-bg: #eef7ef;
-  --provider-icon-fg: #2c7a3f;
-  border-color: #d8eadb;
-}
-
-.provider-icon-custom {
-  --provider-icon-bg: #f2f4f7;
-  --provider-icon-fg: #566477;
-  border-color: #dbe2ea;
+  color: #111827;
 }
 
 .provider-list-desc {
