@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ReactNode } from "react";
 
@@ -13,7 +14,7 @@ type AppShellProps = {
 
 export function AppShell({
   children,
-  title = "沉浸式翻译",
+  title = "BabelPDF翻译",
   actions,
   showNav = true,
   center
@@ -23,8 +24,8 @@ export function AppShell({
       <header className="topbar">
         <div className="topbar-left">
           <Link href="/" className="brand" aria-label="返回首页">
-            <span className="brand-mark">
-              <span>A</span>
+            <span className="brand-mark" aria-hidden="true">
+              <Image src="/icon.svg" alt="" width={34} height={34} priority />
             </span>
             <span>{title}</span>
           </Link>

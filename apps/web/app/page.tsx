@@ -199,9 +199,9 @@ export default function HomePage() {
       </main>
 
       <section className="intro-section">
-        <h2>BabelDOC: <span className="pink">无损排版，海量额度</span></h2>
+        <h2>BabelPDF翻译: <span className="pink">无损排版，海量额度</span></h2>
         <p>
-          BabelDOC 是新一代智能 PDF 翻译工具，采用先进的排版保持技术，为您提供专业级的双语对照翻译体验。无论是前沿学术论文，还是商业分析报告，BabelDOC 都能帮您轻松跨越语言藩篱，同时完美呈现原文档的精致排版。
+          BabelPDF翻译基于 BabelDOC 的智能 PDF 翻译能力，采用先进的排版保持技术，为您提供专业级的双语对照翻译体验。无论是前沿学术论文，还是商业分析报告，BabelPDF翻译都能帮您轻松跨越语言藩篱，同时完美呈现原文档的精致排版。
         </p>
         <p>
           BabelDOC 已正式开源，项目托管于{" "}

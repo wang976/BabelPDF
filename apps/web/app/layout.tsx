@@ -2,8 +2,12 @@ import "./globals.css";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "BabelDOC 在线翻译",
-  description: "基于 BabelDOC 的 PDF 翻译站点"
+  title: "BabelPDF翻译",
+  applicationName: "BabelPDF翻译",
+  description: "BabelPDF翻译，基于 BabelDOC 的 PDF 翻译站点",
+  icons: {
+    icon: "/icon.svg"
+  }
 };
 
 export default function RootLayout({
