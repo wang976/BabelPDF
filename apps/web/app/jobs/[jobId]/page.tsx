@@ -7,6 +7,8 @@ import { AppShell } from "../../../components/app-shell";
 import { JobProgress } from "../../../components/job-progress";
 import { Job, JobEvent, User, apiFetch, apiUrl } from "../../../lib/api";
 
+const TERMINAL_JOB_STATUSES = new Set(["completed", "failed"]);
+
 export default function JobPage() {
   const params = useParams<{ jobId: string }>();
   const router = useRouter();
@@ -40,29 +42,60 @@ export default function JobPage() {
     const source = new EventSource(apiUrl(`/jobs/${params.jobId}/stream`), {
       withCredentials: true
     });
-    source.onmessage = async (message) => {
+    source.onmessage = (message) => {
       if (!message.data) return;
       const data = JSON.parse(message.data) as JobEvent | { type: string };
       if ("type" in data && data.type === "heartbeat") return;
+      const event = data as JobEvent;
       setJob((current) =>
         current
           ? {
               ...current,
-              events: [...current.events, data as JobEvent]
+              status: event.status || current.status,
+              progress_percent:
+                typeof event.overall_progress === "number"
+                  ? event.overall_progress
+                  : current.progress_percent,
+              current_stage: event.stage || current.current_stage,
+              current_message: event.message || current.current_message,
+              events: [...current.events.filter((item) => item.id !== event.id), event].slice(-20)
             }
           : current
       );
-      const fresh = await apiFetch<Job>(`/jobs/${params.jobId}`);
-      setJob(fresh);
-      if (fresh.status === "completed" && !fresh.dual_pdf_ready && fresh.mono_pdf_ready) {
-        setPreviewMode("mono");
-      }
-      if (fresh.status === "completed" || fresh.status === "failed") {
+
+      if (TERMINAL_JOB_STATUSES.has(event.status)) {
+        void apiFetch<Job>(`/jobs/${params.jobId}`)
+          .then((fresh) => {
+            setJob(fresh);
+            if (fresh.status === "completed" && !fresh.dual_pdf_ready && fresh.mono_pdf_ready) {
+              setPreviewMode("mono");
+            }
+          })
+          .catch(() => undefined);
         source.close();
       }
     };
+    source.onerror = () => {
+      source.close();
+    };
     return () => source.close();
   }, [params.jobId]);
+
+  useEffect(() => {
+    if (!params.jobId || TERMINAL_JOB_STATUSES.has(job?.status || "")) return;
+    const timer = window.setInterval(() => {
+      void apiFetch<Job>(`/jobs/${params.jobId}`)
+        .then((fresh) => {
+          setJob(fresh);
+          if (fresh.status === "completed" && !fresh.dual_pdf_ready && fresh.mono_pdf_ready) {
+            setPreviewMode("mono");
+          }
+        })
+        .catch(() => undefined);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [params.jobId, job?.status]);
 
   const previewUrl = useMemo(() => {
     if (!job) return "";

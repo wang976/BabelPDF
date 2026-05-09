@@ -34,17 +34,6 @@ const profileNavItems = [
   { label: "翻译服务", sectionId: "provider-settings" }
 ];
 
-const providerIconLabels: Record<string, string> = {
-  openai: "AI",
-  gemini: "G",
-  kimi: "K",
-  deepseek: "D",
-  qwen: "Q",
-  doubao: "豆",
-  glm: "GLM",
-  custom: "+"
-};
-
 function buildProviderDraft(
   provider: ProviderDefinition,
   credential?: ProviderCredential
@@ -90,9 +79,109 @@ function testStatusClass(status: string): string {
 }
 
 function ProviderIcon({ provider }: { provider: ProviderDefinition }) {
+  const className = `provider-icon provider-icon-${provider.key}`;
+
+  if (provider.key === "openai") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <circle cx="16" cy="7.5" r="4.5" />
+          <circle cx="23.4" cy="11.8" r="4.5" />
+          <circle cx="23.4" cy="20.2" r="4.5" />
+          <circle cx="16" cy="24.5" r="4.5" />
+          <circle cx="8.6" cy="20.2" r="4.5" />
+          <circle cx="8.6" cy="11.8" r="4.5" />
+          <circle className="provider-icon-cutout" cx="16" cy="16" r="7.2" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (provider.key === "gemini") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <path d="M16 3.5l3.1 8.4 8.4 3.1-8.4 3.1-3.1 8.4-3.1-8.4-8.4-3.1 8.4-3.1L16 3.5z" />
+          <path d="M23.7 3.8l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1 1.1-3z" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (provider.key === "kimi") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <path d="M20.8 4.8a11.4 11.4 0 1 0 0 22.4 9.1 9.1 0 1 1 0-22.4z" />
+          <circle cx="21.5" cy="10.4" r="2.1" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (provider.key === "deepseek") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <path d="M6 17.5c4.8-7 13.6-7 20 0-5.7 6.7-14.3 6.7-20 0z" />
+          <circle className="provider-icon-cutout" cx="16" cy="17.5" r="4" />
+          <circle cx="16" cy="17.5" r="1.8" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (provider.key === "qwen") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <path d="M16 4l10 5.8v11.6L16 27 6 21.4V9.8L16 4z" />
+          <path className="provider-icon-cutout" d="M16 9.5l5.2 3v6L16 21.5l-5.2-3v-6L16 9.5z" />
+          <circle cx="16" cy="15.5" r="2.3" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (provider.key === "doubao") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <path d="M10.3 8.3c4.2-4.2 11.1-3 14 1.7 3 4.8.8 11.8-4.8 14.8-5.7 3.1-12.1.7-14-4.4-1.7-4.6.7-8.1 4.8-12.1z" />
+          <path className="provider-icon-cutout" d="M11.2 14.2c1.6-2 4.4-2.4 6.6-1 2.7 1.7 2.8 5.7.2 7.6-2.4 1.8-6.3 1.2-7.7-1.4-.9-1.7-.6-3.5.9-5.2z" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (provider.key === "glm") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <path d="M16 4l10 5.6v12.8L16 28 6 22.4V9.6L16 4z" />
+          <path className="provider-icon-cutout" d="M16 8.5l6.1 3.4v8.2L16 23.5l-6.1-3.4v-8.2L16 8.5z" />
+          <path d="M16 10.5l4.2 2.4v6.2L16 21.5l-4.2-2.4v-6.2l4.2-2.4z" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (provider.key === "custom") {
+    return (
+      <span className={className} aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false">
+          <path d="M16 6v20M6 16h20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
   return (
-    <span className="provider-icon" aria-hidden="true">
-      {providerIconLabels[provider.key] || provider.label.slice(0, 2)}
+    <span className={className} aria-hidden="true">
+      <svg viewBox="0 0 32 32" focusable="false">
+        <circle cx="16" cy="16" r="11" />
+        <path d="M10 16h12M16 10v12" fill="none" stroke="var(--provider-icon-bg)" strokeWidth="3" strokeLinecap="round" />
+      </svg>
     </span>
   );
 }
@@ -367,14 +456,7 @@ export default function ProfilePage() {
         <div className="settings-content">
           {activeNav === "basic-settings" ? (
             <section id="basic-settings" className="settings-section">
-              <div className="section-header">
-                <h1 className="settings-title">基本设置</h1>
-                <div className="actions-row">
-                  <button type="button" className="link-button">清除缓存</button>
-                  <button type="button" className="link-button">重置设置</button>
-                </div>
-              </div>
-              <h2 className="settings-subtitle" style={{ marginBottom: 24 }}>当前账户</h2>
+              <h1 className="settings-title">当前账户</h1>
               <div className="account-card">
                 <div>
                   <div className="account-email">{user?.email || "正在加载账户信息"}</div>
@@ -398,15 +480,11 @@ export default function ProfilePage() {
                   您可以在下列翻译服务中，选择显示您常用的，隐藏您不需要的
                 </p>
               </div>
-              <div className="actions-row">
-                <button type="button" className="link-button">在线对比翻译服务</button>
-                <button type="button" className="link-button">添加自定义翻译服务</button>
-              </div>
             </div>
 
             <div className="provider-manager-grid">
               <div className="provider-list-card">
-                <div className="provider-group-title">免费用户</div>
+                <div className="provider-group-title">服务商</div>
                 {catalog.map((provider) => {
                   const draft = drafts[provider.key];
                   const isSelected = provider.key === selectedProviderKey;

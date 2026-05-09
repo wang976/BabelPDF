@@ -1,21 +1,30 @@
 "use client";
 
-import { Job, JobEvent, formatDate, statusLabel } from "../lib/api";
+import { Job, statusLabel } from "../lib/api";
 
 type JobProgressProps = {
   job: Job;
 };
 
 export function JobProgress({ job }: JobProgressProps) {
-  const steps = job.events.slice(-8).reverse();
+  const progress = Math.min(Math.max(job.progress_percent || 0, 0), 100);
+  const progressText = progress.toFixed(2);
+  const stage = job.error_message ? "翻译失败" : job.current_stage || job.current_message || statusLabel(job.status);
 
   return (
     <div className="progress-center">
-      <div className="progress-bar">
-        <div className="progress-fill" style={{ width: `${Math.min(job.progress_percent || 0, 100)}%` }} />
+      <div
+        className="progress-bar"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+        aria-label="翻译进度"
+      >
+        <div className="progress-fill" style={{ width: `${progress}%` }} />
       </div>
       <div className="progress-title">
-        {job.current_stage || statusLabel(job.status)}... {Math.round(job.progress_percent || 0)}%
+        {stage}... {progressText}%
       </div>
       <div className="progress-file">{job.upload_name}</div>
       {job.error_message ? (
@@ -23,24 +32,6 @@ export function JobProgress({ job }: JobProgressProps) {
           {job.error_message}
         </div>
       ) : null}
-
-      <div className="progress-list">
-        {steps.length ? (
-          steps.map((event) => (
-            <div key={event.id} className="progress-step">
-              <div className="stack-row" style={{ justifyContent: "space-between" }}>
-                <strong>{event.stage || event.message || "任务更新"}</strong>
-                <span className="muted">{formatDate(event.created_at)}</span>
-              </div>
-              <div className="muted" style={{ marginTop: 6 }}>
-                {event.message || "任务状态已更新"}
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="progress-step">任务已创建，等待执行。</div>
-        )}
-      </div>
     </div>
   );
 }
