@@ -40,11 +40,15 @@ def build_job_workdir(job_id: str) -> Path:
     return path
 
 
-def delete_path_if_exists(path_value: str | None) -> None:
+def delete_path_if_exists(path_value: str | Path | None) -> bool:
     if not path_value:
-        return
+        return True
     path = Path(path_value)
-    if path.is_dir():
-        shutil.rmtree(path, ignore_errors=True)
-    elif path.exists():
-        path.unlink(missing_ok=True)
+    try:
+        if path.is_dir():
+            shutil.rmtree(path)
+        elif path.exists():
+            path.unlink(missing_ok=True)
+    except FileNotFoundError:
+        return True
+    return not path.exists()

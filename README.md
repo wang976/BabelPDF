@@ -72,6 +72,11 @@ cp .env.example .env
 - `ENCRYPTION_KEY`: 可选但推荐设置，用于供应商密钥加密
 - `COOKIE_SECURE`: 使用 HTTPS 时设置为 `true`
 - `ALLOWED_ORIGINS`: 前端访问域名，多个地址用英文逗号分隔
+- `FILE_RETENTION_DAYS`: 上传源文件和翻译结果的保留天数，默认 `30`
+- `DEBIAN_MIRROR` / `DEBIAN_SECURITY_MIRROR`: 后端镜像构建使用的 Debian 软件源，Compose 默认使用阿里云镜像
+- `PYPI_INDEX_URL`: 后端镜像构建使用的 Python 包索引，Compose 默认使用阿里云镜像
+- `PYPI_FILE_BASE_URL`: 后端锁文件中 Python 包文件地址的镜像前缀；应与 `PYPI_INDEX_URL` 属于同一镜像站
+- `NPM_REGISTRY`: 前端镜像构建使用的 npm registry，Compose 默认使用 npmmirror
 
 `.env`、上传文件和翻译结果不应提交到 Git。
 
@@ -100,8 +105,9 @@ docker compose down
 自建服务镜像名：
 
 - `babelpdf-api:latest`
-- `babelpdf-worker:latest`
 - `babelpdf-web:latest`
+
+API 与 Celery worker 共用 `babelpdf-api:latest`，避免重复保存同一套 BabelDOC 和 Python 依赖。
 
 默认端口：
 
@@ -137,7 +143,7 @@ uv run --project apps/api uvicorn app.main:app --reload --host 0.0.0.0 --port 80
 启动 Worker：
 
 ```bash
-uv run --project apps/api celery -A app.celery_app:celery_app worker --loglevel=info --concurrency=1
+uv run --project apps/api celery -A app.celery_app:celery_app worker --beat --loglevel=info --concurrency=1
 ```
 
 本地运行后端时，需要确保 `DATABASE_URL`、`REDIS_URL`、`STORAGE_ROOT` 和 `BABELDOC_PATH` 指向本机可访问的服务和目录。例如：
@@ -147,6 +153,7 @@ DATABASE_URL=postgresql+psycopg://babeldoc:change-me@localhost:5432/babeldoc_web
 REDIS_URL=redis://localhost:6379/0
 STORAGE_ROOT=storage
 BABELDOC_PATH=BabelDOC
+FILE_RETENTION_DAYS=30
 ```
 
 ## 更新 BabelDOC

@@ -17,6 +17,8 @@ from app.deps import get_db
 from app.models import UploadAsset
 from app.models import User
 from app.schemas import UploadResponse
+from app.services.file_expiration import expire_stored_files
+from app.services.file_expiration import is_file_expired
 from app.services.storage import save_upload_file
 
 
@@ -56,6 +58,7 @@ def get_upload(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> UploadAsset:
+    expire_stored_files(db, user_id=user.id)
     upload = (
         db.query(UploadAsset)
         .filter(UploadAsset.id == upload_id, UploadAsset.user_id == user.id)
@@ -63,4 +66,6 @@ def get_upload(
     )
     if not upload:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="上传文件不存在")
+    if is_file_expired(upload.created_at) or not upload.stored_path or not Path(upload.stored_path).is_file():
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="上传文件已过期，请重新上传")
     return upload

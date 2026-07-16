@@ -424,12 +424,22 @@ select:disabled {
   color: #3a5f92;
 }
 
+.soft-chip.danger {
+  background: #ffe9e9;
+  color: var(--red);
+}
+
 .status-chip.success {
   background: #e8f8ef;
   color: #169b4d;
 }
 
 .status-chip.failed {
+  background: #ffe9e9;
+  color: var(--red);
+}
+
+.status-chip.expired {
   background: #ffe9e9;
   color: var(--red);
 }
