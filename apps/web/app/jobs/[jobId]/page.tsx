@@ -7,7 +7,7 @@ import { AppShell } from "../../../components/app-shell";
 import { JobProgress } from "../../../components/job-progress";
 import { Job, JobEvent, User, apiFetch, apiUrl } from "../../../lib/api";
 
-const TERMINAL_JOB_STATUSES = new Set(["completed", "failed"]);
+const TERMINAL_JOB_STATUSES = new Set(["completed", "failed", "expired"]);
 
 export default function JobPage() {
   const params = useParams<{ jobId: string }>();
@@ -15,6 +15,8 @@ export default function JobPage() {
   const [user, setUser] = useState<User | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [previewMode, setPreviewMode] = useState<"dual" | "mono">("dual");
+  const jobStatus = job?.status;
+  const shouldStream = Boolean(jobStatus && !TERMINAL_JOB_STATUSES.has(jobStatus));
 
   useEffect(() => {
     async function loadPage() {
@@ -38,7 +40,7 @@ export default function JobPage() {
   }, [params.jobId, router]);
 
   useEffect(() => {
-    if (!params.jobId) return;
+    if (!params.jobId || !shouldStream) return;
     const source = new EventSource(apiUrl(`/jobs/${params.jobId}/stream`), {
       withCredentials: true
     });
@@ -79,7 +81,7 @@ export default function JobPage() {
       source.close();
     };
     return () => source.close();
-  }, [params.jobId]);
+  }, [params.jobId, shouldStream]);
 
   useEffect(() => {
     if (!params.jobId || TERMINAL_JOB_STATUSES.has(job?.status || "")) return;
@@ -124,6 +126,26 @@ export default function JobPage() {
   }
 
   if (job.status !== "completed") {
+    if (job.status === "expired") {
+      return (
+        <AppShell
+          showNav={false}
+          actions={
+            <button className="top-pill" onClick={() => router.push("/")}>
+              返回首页
+            </button>
+          }
+        >
+          <main className="progress-page">
+            <div className="progress-center">
+              <div className="status-chip expired">已过期</div>
+              <div className="progress-title">文件已按保留规则从服务器删除</div>
+              <div className="progress-file">{job.upload_name}</div>
+            </div>
+          </main>
+        </AppShell>
+      );
+    }
     return (
       <AppShell
         showNav={false}

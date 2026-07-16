@@ -29,6 +29,7 @@ class JobStatus(str, enum.Enum):
     running = "running"
     completed = "completed"
     failed = "failed"
+    expired = "expired"
 
 
 class User(Base):

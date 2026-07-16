@@ -4,6 +4,7 @@ import base64
 import hashlib
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings
 from pydantic_settings import SettingsConfigDict
 
@@ -23,6 +24,7 @@ class Settings(BaseSettings):
     storage_root: Path = Path("/app/storage")
     babeldoc_path: Path = Path("/app/BabelDOC")
     max_upload_mb: int = 100
+    file_retention_days: int = Field(default=30, ge=1)
     translate_rate_limit_qps: int = 8
     translate_pool_max_workers: int = 4
     translate_term_pool_max_workers: int = 2

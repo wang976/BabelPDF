@@ -96,6 +96,13 @@ export default function HomePage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const selectedJobs = jobs.filter((job) => selectedIds.includes(job.id));
+  const monoDownloadIds = selectedJobs
+    .filter((job) => job.status !== "expired" && job.mono_pdf_ready)
+    .map((job) => job.id);
+  const dualDownloadIds = selectedJobs
+    .filter((job) => job.status !== "expired" && job.dual_pdf_ready)
+    .map((job) => job.id);
 
   return (
     <AppShell
@@ -153,19 +160,19 @@ export default function HomePage() {
               删除
             </button>
             <a
-              className={`primary-button${selectedIds.length ? "" : " disabled"}`}
-              href={selectedIds.length ? apiUrl(`/jobs/batch/download?artifact=mono${selectedIds.map((id) => `&ids=${id}`).join("")}`) : "#"}
+              className={`primary-button${monoDownloadIds.length ? "" : " disabled"}`}
+              href={monoDownloadIds.length ? apiUrl(`/jobs/batch/download?artifact=mono${monoDownloadIds.map((id) => `&ids=${id}`).join("")}`) : "#"}
               onClick={(event) => {
-                if (!selectedIds.length) event.preventDefault();
+                if (!monoDownloadIds.length) event.preventDefault();
               }}
             >
               批量下载仅译文 PDF
             </a>
             <a
-              className={`primary-button${selectedIds.length ? "" : " disabled"}`}
-              href={selectedIds.length ? apiUrl(`/jobs/batch/download?artifact=dual${selectedIds.map((id) => `&ids=${id}`).join("")}`) : "#"}
+              className={`primary-button${dualDownloadIds.length ? "" : " disabled"}`}
+              href={dualDownloadIds.length ? apiUrl(`/jobs/batch/download?artifact=dual${dualDownloadIds.map((id) => `&ids=${id}`).join("")}`) : "#"}
               onClick={(event) => {
-                if (!selectedIds.length) event.preventDefault();
+                if (!dualDownloadIds.length) event.preventDefault();
               }}
             >
               批量下载双语 PDF

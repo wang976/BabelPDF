@@ -142,6 +142,8 @@ export function statusLabel(status: string): string {
       return "进行中";
     case "queued":
       return "排队中";
+    case "expired":
+      return "已过期";
     default:
       return status;
   }

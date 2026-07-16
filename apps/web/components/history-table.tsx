@@ -13,6 +13,7 @@ type HistoryTableProps = {
 function statusClass(status: string): string {
   if (status === "completed") return "status-chip success";
   if (status === "failed") return "status-chip failed";
+  if (status === "expired") return "status-chip expired";
   return "status-chip running";
 }
 
@@ -61,21 +62,23 @@ export function HistoryTable({
               </td>
               <td>
                 <div className="actions-row">
-                  <Link href={`/jobs/${job.id}`} className="soft-chip">
-                    查看
-                  </Link>
-                  {job.dual_pdf_ready ? (
+                  {job.status !== "expired" ? (
+                    <Link href={`/jobs/${job.id}`} className="soft-chip">
+                      查看
+                    </Link>
+                  ) : null}
+                  {job.status !== "expired" && job.dual_pdf_ready ? (
                     <a href={apiUrl(`/jobs/${job.id}/download/dual`)} className="soft-chip">
                       双语
                     </a>
                   ) : null}
-                  {job.mono_pdf_ready ? (
+                  {job.status !== "expired" && job.mono_pdf_ready ? (
                     <a href={apiUrl(`/jobs/${job.id}/download/mono`)} className="soft-chip">
                       仅译文
                     </a>
                   ) : null}
                   {job.status !== "running" ? (
-                    <button className="soft-chip" onClick={() => onDelete(job.id)}>
+                    <button className="soft-chip danger" onClick={() => onDelete(job.id)}>
                       删除
                     </button>
                   ) : null}

@@ -45,6 +45,10 @@ services:
         HTTPS_PROXY: ${DOCKER_BUILD_HTTPS_PROXY:-}
         http_proxy: ${DOCKER_BUILD_HTTP_PROXY:-}
         https_proxy: ${DOCKER_BUILD_HTTPS_PROXY:-}
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-https://mirrors.aliyun.com/debian}
+        DEBIAN_SECURITY_MIRROR: ${DEBIAN_SECURITY_MIRROR:-https://mirrors.aliyun.com/debian-security}
+        PYPI_INDEX_URL: ${PYPI_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple}
+        PYPI_FILE_BASE_URL: ${PYPI_FILE_BASE_URL:-https://mirrors.aliyun.com/pypi}
     restart: unless-stopped
     command: ["/app/apps/api/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     working_dir: /app/apps/api
@@ -54,6 +58,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://babeldoc:change-me@postgres:5432/babeldoc_web}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       TASK_MODE: ${TASK_MODE:-celery}
+      FILE_RETENTION_DAYS: ${FILE_RETENTION_DAYS:-30}
       TRANSLATE_RATE_LIMIT_QPS: ${TRANSLATE_RATE_LIMIT_QPS:-8}
       TRANSLATE_POOL_MAX_WORKERS: ${TRANSLATE_POOL_MAX_WORKERS:-4}
       TRANSLATE_TERM_POOL_MAX_WORKERS: ${TRANSLATE_TERM_POOL_MAX_WORKERS:-2}
@@ -83,18 +88,9 @@ services:
         condition: service_started
 
   worker:
-    image: babelpdf-worker:latest
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-      network: host
-      args:
-        HTTP_PROXY: ${DOCKER_BUILD_HTTP_PROXY:-}
-        HTTPS_PROXY: ${DOCKER_BUILD_HTTPS_PROXY:-}
-        http_proxy: ${DOCKER_BUILD_HTTP_PROXY:-}
-        https_proxy: ${DOCKER_BUILD_HTTPS_PROXY:-}
+    image: babelpdf-api:latest
     restart: unless-stopped
-    command: ["/app/apps/api/.venv/bin/celery", "-A", "app.celery_app:celery_app", "worker", "--pool=solo", "--loglevel=info", "--concurrency=1"]
+    command: ["/app/apps/api/.venv/bin/celery", "-A", "app.celery_app:celery_app", "worker", "--beat", "--pool=solo", "--loglevel=info", "--concurrency=1"]
     working_dir: /app/apps/api
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -102,6 +98,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://babeldoc:change-me@postgres:5432/babeldoc_web}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       TASK_MODE: ${TASK_MODE:-celery}
+      FILE_RETENTION_DAYS: ${FILE_RETENTION_DAYS:-30}
       TRANSLATE_RATE_LIMIT_QPS: ${TRANSLATE_RATE_LIMIT_QPS:-8}
       TRANSLATE_POOL_MAX_WORKERS: ${TRANSLATE_POOL_MAX_WORKERS:-4}
       TRANSLATE_TERM_POOL_MAX_WORKERS: ${TRANSLATE_TERM_POOL_MAX_WORKERS:-2}
@@ -139,6 +136,7 @@ services:
         HTTPS_PROXY: ${DOCKER_BUILD_HTTPS_PROXY:-}
         http_proxy: ${DOCKER_BUILD_HTTP_PROXY:-}
         https_proxy: ${DOCKER_BUILD_HTTPS_PROXY:-}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-/api}

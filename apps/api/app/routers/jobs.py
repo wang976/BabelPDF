@@ -38,10 +38,12 @@ from app.services.job_events import append_job_event
 from app.services.job_events import list_events_after
 from app.services.job_events import serialize_event
 from app.services.babeldoc_runner import run_job_sync
+from app.services.file_expiration import delete_job_files
+from app.services.file_expiration import expire_stored_files
+from app.services.file_expiration import is_file_expired
 from app.services.provider_credentials import read_provider_state
 from app.services.provider_credentials import record_provider_test_result
 from app.services.provider_credentials import test_provider_connection
-from app.services.storage import delete_path_if_exists
 
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -54,14 +56,11 @@ def dispatch_job(job_id: str) -> str:
             try:
                 job = (
                     local_db.query(TranslationJob)
-                    .options(
-                        joinedload(TranslationJob.upload),
-                        joinedload(TranslationJob.provider_credential),
-                    )
                     .filter(TranslationJob.id == job_id)
+                    .with_for_update()
                     .first()
                 )
-                if job and job.provider_credential:
+                if job and job.status == JobStatus.queued.value and job.provider_credential:
                     run_job_sync(local_db, job, job.provider_credential)
             finally:
                 local_db.close()
@@ -77,6 +76,7 @@ def dispatch_job(job_id: str) -> str:
 
 def build_job_response(job: TranslationJob, include_events: bool = False) -> JobResponse:
     events = [serialize_event(event) for event in (job.events if include_events else [])]
+    is_expired = job.status == JobStatus.expired.value
     return JobResponse(
         id=job.id,
         status=job.status,
@@ -92,8 +92,8 @@ def build_job_response(job: TranslationJob, include_events: bool = False) -> Job
         current_stage=job.current_stage,
         current_message=job.current_message,
         error_message=job.error_message,
-        mono_pdf_ready=bool(job.mono_pdf_path),
-        dual_pdf_ready=bool(job.dual_pdf_path),
+        mono_pdf_ready=not is_expired and bool(job.mono_pdf_path) and Path(job.mono_pdf_path).is_file(),
+        dual_pdf_ready=not is_expired and bool(job.dual_pdf_path) and Path(job.dual_pdf_path).is_file(),
         created_at=job.created_at,
         started_at=job.started_at,
         finished_at=job.finished_at,
@@ -114,6 +114,7 @@ def create_job(
 ) -> JobResponse:
     if payload.target_language not in TARGET_LANGUAGES:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="暂不支持该目标语言")
+    expire_stored_files(db, user_id=user.id)
     upload = (
         db.query(UploadAsset)
         .filter(UploadAsset.id == payload.upload_id, UploadAsset.user_id == user.id)
@@ -121,6 +122,8 @@ def create_job(
     )
     if not upload:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="上传文件不存在")
+    if is_file_expired(upload.created_at) or not upload.stored_path or not Path(upload.stored_path).is_file():
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="上传文件已过期，请重新上传")
     credential = (
         db.query(ProviderCredential)
         .filter(ProviderCredential.id == payload.provider_credential_id, ProviderCredential.user_id == user.id)
@@ -214,6 +217,7 @@ def list_jobs(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> JobListResponse:
+    expire_stored_files(db, user_id=user.id)
     base = db.query(TranslationJob).options(joinedload(TranslationJob.upload)).filter(TranslationJob.user_id == user.id)
     if status_filter:
         base = base.filter(TranslationJob.status == status_filter)
@@ -236,6 +240,22 @@ def get_job(
     )
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="任务不存在")
+    if job.status in {
+        JobStatus.uploaded.value,
+        JobStatus.queued.value,
+        JobStatus.completed.value,
+        JobStatus.failed.value,
+    } and is_file_expired(job.created_at):
+        expire_stored_files(db, user_id=user.id)
+        db.expire_all()
+        job = (
+            db.query(TranslationJob)
+            .options(joinedload(TranslationJob.upload), joinedload(TranslationJob.events))
+            .filter(TranslationJob.id == job_id, TranslationJob.user_id == user.id)
+            .first()
+        )
+        if not job:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="任务不存在")
     return build_job_response(job, include_events=True)
 
 
@@ -245,6 +265,7 @@ def retry_job(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> JobResponse:
+    expire_stored_files(db, user_id=user.id)
     job = (
         db.query(TranslationJob)
         .filter(TranslationJob.id == job_id, TranslationJob.user_id == user.id)
@@ -252,6 +273,8 @@ def retry_job(
     )
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="任务不存在")
+    if job.status == JobStatus.expired.value:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="任务文件已过期，请重新上传")
     payload = JobCreateRequest(
         upload_id=job.upload_id,
         provider_credential_id=job.provider_credential_id,
@@ -280,8 +303,7 @@ def delete_job(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="任务不存在")
     if job.status == JobStatus.running.value:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="运行中的任务不能删除")
-    delete_path_if_exists(job.mono_pdf_path)
-    delete_path_if_exists(job.dual_pdf_path)
+    delete_job_files(job)
     db.delete(job)
     db.commit()
     return MessageResponse(message="任务已删除")
@@ -301,8 +323,7 @@ def batch_delete_jobs(
     for job in jobs:
         if job.status == JobStatus.running.value:
             continue
-        delete_path_if_exists(job.mono_pdf_path)
-        delete_path_if_exists(job.dual_pdf_path)
+        delete_job_files(job)
         db.delete(job)
     db.commit()
     return MessageResponse(message="已处理批量删除")
@@ -315,6 +336,7 @@ def batch_download(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    expire_stored_files(db, user_id=user.id)
     jobs = (
         db.query(TranslationJob)
         .options(joinedload(TranslationJob.upload))
@@ -346,6 +368,7 @@ def download_artifact(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    expire_stored_files(db, user_id=user.id)
     job = (
         db.query(TranslationJob)
         .filter(TranslationJob.id == job_id, TranslationJob.user_id == user.id)
@@ -353,6 +376,8 @@ def download_artifact(
     )
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="任务不存在")
+    if job.status == JobStatus.expired.value:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="文件已过期")
     if artifact == "mono":
         path_value = job.mono_pdf_path
     elif artifact == "dual":
@@ -390,7 +415,11 @@ async def stream_job_events(
                     last_id = event.id
                     yield f"data: {json.dumps(serialize_event(event), ensure_ascii=False)}\n\n"
                 refreshed = poll_db.get(TranslationJob, job_id)
-                if refreshed and refreshed.status in {JobStatus.completed.value, JobStatus.failed.value}:
+                if refreshed and refreshed.status in {
+                    JobStatus.completed.value,
+                    JobStatus.failed.value,
+                    JobStatus.expired.value,
+                }:
                     if not events:
                         yield f"data: {json.dumps({'type': 'heartbeat'}, ensure_ascii=False)}\n\n"
                     break
